@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>班級主頁導覽</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+    }
+
+    body {
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      background-color: #f4f6f9;
+      display: flex;
+    }
+
+    /* 左側 3/4 留白區域 */
+    .left-blank-area {
+      width: 75%;
+      height: 100%;
+      position: relative;
+      background-color: #f8fafc;
+    }
+
+    /* 左上角管理系統開啟按鈕 */
+    .admin-trigger-btn {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      z-index: 50;
+      background-color: #ffffff;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .admin-trigger-btn:hover {
+      background-color: #f1f5f9;
+      border-color: #94a3b8;
+      transform: translateY(-1px);
+    }
+
+    /* 右側 1/4 按鈕區塊 */
+    .right-button-panel {
+      width: 25%;
+      min-width: 260px;
+      height: 100%;
+      background-color: #ffffff;
+      border-left: 1px solid #e2e8f0;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: -4px 0 16px rgba(15, 23, 42, 0.03);
+    }
+
+    .panel-header {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid #f1f5f9;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .refresh-btn {
+      background: none;
+      border: none;
+      color: #64748b;
+      font-size: 13px;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .refresh-btn:hover {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    .button-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-right: 4px;
+    }
+
+    .nav-link-btn {
+      width: 100%;
+      padding: 15px 18px;
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.18);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .nav-link-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(37, 99, 235, 0.28);
+    }
+
+    .nav-link-btn:active {
+      transform: translateY(0);
+    }
+
+    .lock-badge {
+      font-size: 13px;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .status-text {
+      text-align: center;
+      color: #64748b;
+      font-size: 14px;
+      margin-top: 32px;
+    }
+
+    /* 彈窗遮罩 */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(2px);
+      z-index: 100;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    /* 管理系統彈窗 */
+    .admin-modal {
+      background: #ffffff;
+      width: 100%;
+      max-width: 680px;
+      max-height: 88vh;
+      border-radius: 16px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 18px 24px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h2 {
+      font-size: 18px;
+      color: #0f172a;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 22px;
+      color: #64748b;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .modal-body {
+      padding: 20px 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* 表單區塊 */
+    .form-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .form-card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group.full-width {
+      grid-column: 1 / -1;
+    }
+
+    .form-group label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .form-group input,
+    .form-group select {
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #ffffff;
+    }
+
+    .form-group input:disabled {
+      background: #e2e8f0;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 4px;
+    }
+
+    .btn-primary {
+      background-color: #2563eb;
+      color: #ffffff;
+      border: none;
+      padding: 9px 18px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      background-color: #1d4ed8;
+    }
+
+    .btn-primary:disabled {
+      background-color: #93c5fd;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background-color: #e2e8f0;
+      color: #334155;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* 現有按鈕管理清單 */
+    .manage-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .manage-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      background: #ffffff;
+      gap: 12px;
+    }
+
+    .manage-item-info {
+      overflow: hidden;
+      flex: 1;
+    }
+
+    .manage-item-title {
+      font-weight: 700;
+      font-size: 15px;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .manage-item-url {
+      font-size: 12px;
+      color: #64748b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .manage-item-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-edit {
+      background: #eff6ff;
+      color: #2563eb;
+      border: 1px solid #bfdbfe;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-delete {
+      background: #fef2f2;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* 密碼輸入彈窗 */
+    .pwd-modal {
+      background: #ffffff;
+      width: 100%;
+      max-width: 360px;
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .pwd-modal h3 {
+      font-size: 17px;
+      color: #0f172a;
+    }
+
+    .pwd-error {
+      color: #dc2626;
+      font-size: 13px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 左側 3/4 留白區 -->
+  <div class="left-blank-area">
+    <button class="admin-trigger-btn" onclick="openAdminModal()">
+      ⚙️ 管理按鈕
+    </button>
+  </div>
+
+  <!-- 右側 1/4 按鈕區 -->
+  <div class="right-button-panel">
+    <div class="panel-header">
+      <span>常用連結</span>
+      <button class="refresh-btn" onclick="fetchButtons()" title="重新同步試算表">↻ 重新整理</button>
+    </div>
+    <div class="button-list" id="buttonList">
+      <div class="status-text">載入按鈕中...</div>
+    </div>
+  </div>
+
+  <!-- 左上角開啟的按鈕管理系統 -->
+  <div class="modal-overlay" id="adminModalOverlay">
+    <div class="admin-modal">
+      <div class="modal-header">
+        <h2>按鈕管理系統（同步 Google 試算表）</h2>
+        <button class="close-btn" onclick="closeAdminModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <!-- 新增 / 編輯表單 -->
+        <div class="form-card">
+          <div class="form-card-title" id="formTitle">新增按鈕</div>
+          <input type="hidden" id="editRowIndex" value="" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="btnNameInput">按鈕名稱</label>
+              <input type="text" id="btnNameInput" placeholder="例如：聯絡簿系統" />
+            </div>
+            <div class="form-group">
+              <label for="btnUrlInput">連結網址</label>
+              <input type="url" id="btnUrlInput" placeholder="https://..." />
+            </div>
+            <div class="form-group">
+              <label for="requirePwdSelect">是否要密碼</label>
+              <select id="requirePwdSelect" onchange="togglePasswordInput()">
+                <option value="no">否（直接開啟）</option>
+                <option value="yes">是（需輸入密碼）</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="btnPwdInput">密碼設定</label>
+              <input type="text" id="btnPwdInput" placeholder="請輸入密碼" disabled />
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn-secondary" id="cancelEditBtn" style="display:none;" onclick="resetForm()">取消編輯</button>
+            <button type="button" class="btn-primary" id="saveBtn" onclick="saveButton()">儲存並傳回後台</button>
+          </div>
+        </div>
+
+        <!-- 已建立按鈕列表 -->
+        <div>
+          <div class="form-card-title" style="margin-bottom: 10px;">現有按鈕列表</div>
+          <div class="manage-list" id="manageList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 點擊加密按鈕時的驗證視窗 -->
+  <div class="modal-overlay" id="pwdModalOverlay">
+    <div class="pwd-modal">
+      <h3 id="pwdModalTitle">請輸入密碼</h3>
+      <div class="form-group">
+        <input type="password" id="verifyPwdInput" placeholder="輸入密碼後按確認" onkeydown="if(event.key==='Enter') confirmPassword()" />
+      </div>
+      <div class="pwd-error" id="pwdErrorText">密碼錯誤，請重新輸入。</div>
+      <div class="form-actions">
+        <button type="button" class="btn-secondary" onclick="closePwdModal()">取消</button>
+        <button type="button" class="btn-primary" onclick="confirmPassword()">確認開啟</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ★ 請將下方網址替換成你部署完成的 Google Apps Script 網頁應用程式網址
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbz1Fzr4x0RVUjSaGnySsxOCqkNQR4s1-kokibErIiHk3FSmMH5gb2fSikpeB1P7hHGq/exec';
+
+    let buttonsData = [];
+    let pendingTargetButton = null;
+
+    // 頁面載入時抓取後台資料
+    window.addEventListener('DOMContentLoaded', () => {
+      fetchButtons();
+    });
+
+    async function fetchButtons() {
+      const listEl = document.getElementById('buttonList');
+      listEl.innerHTML = '<div class="status-text">載入中...</div>';
+
+      try {
+        const res = await fetch(GAS_URL);
+        const json = await res.json();
+        if (json.status === 'success') {
+          buttonsData = json.data;
+          renderRightButtons();
+          renderManageList();
+        } else {
+          listEl.innerHTML = '<div class="status-text">讀取失敗，請檢查後台設定。</div>';
+        }
+      } catch (err) {
+        console.error(err);
+        listEl.innerHTML = '<div class="status-text">無法連線至試算表後台，請確認 GAS 網址。</div>';
+      }
+    }
+
+    // 渲染右側 1/4 按鈕
+    function renderRightButtons() {
+      const listEl = document.getElementById('buttonList');
+      if (buttonsData.length === 0) {
+        listEl.innerHTML = '<div class="status-text">目前尚無按鈕，請點左上角「管理按鈕」新增。</div>';
+        return;
+      }
+
+      listEl.innerHTML = '';
+      buttonsData.forEach((btn) => {
+        const buttonEl = document.createElement('button');
+        buttonEl.className = 'nav-link-btn';
+        buttonEl.innerHTML = `
+          <span>${escapeHtml(btn.name)}</span>
+          ${btn.requirePwd ? '<span class="lock-badge">🔒</span>' : ''}
+        `;
+        buttonEl.onclick = () => handleNavButtonClick(btn);
+        listEl.appendChild(buttonEl);
+      });
+    }
+
+    // 處理點擊右側按鈕
+    function handleNavButtonClick(btn) {
+      if (!btn.url) {
+        alert('此按鈕尚未設定網址。');
+        return;
+      }
+      if (btn.requirePwd) {
+        pendingTargetButton = btn;
+        document.getElementById('pwdModalTitle').textContent = `開啟「${btn.name}」需要密碼`;
+        document.getElementById('verifyPwdInput').value = '';
+        document.getElementById('pwdErrorText').style.display = 'none';
+        document.getElementById('pwdModalOverlay').classList.add('active');
+        setTimeout(() => document.getElementById('verifyPwdInput').focus(), 50);
+      } else {
+        openTargetUrl(btn.url);
+      }
+    }
+
+    function confirmPassword() {
+      if (!pendingTargetButton) return;
+      const inputVal = document.getElementById('verifyPwdInput').value;
+      if (inputVal === pendingTargetButton.password) {
+        const url = pendingTargetButton.url;
+        closePwdModal();
+        openTargetUrl(url);
+      } else {
+        document.getElementById('pwdErrorText').style.display = 'block';
+      }
+    }
+
+    function closePwdModal() {
+      pendingTargetButton = null;
+      document.getElementById('pwdModalOverlay').classList.remove('active');
+    }
+
+    function openTargetUrl(url) {
+      const formattedUrl = /^https?:\/\//i.test(url) ? url : 'https://' + url;
+      window.open(formattedUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    // 管理系統視窗控制
+    function openAdminModal() {
+      resetForm();
+      renderManageList();
+      document.getElementById('adminModalOverlay').classList.add('active');
+    }
+
+    function closeAdminModal() {
+      document.getElementById('adminModalOverlay').classList.remove('active');
+    }
+
+    function togglePasswordInput() {
+      const requirePwd = document.getElementById('requirePwdSelect').value === 'yes';
+      const pwdInput = document.getElementById('btnPwdInput');
+      pwdInput.disabled = !requirePwd;
+      if (!requirePwd) {
+        pwdInput.value = '';
+      }
+    }
+
+    function resetForm() {
+      document.getElementById('formTitle').textContent = '新增按鈕';
+      document.getElementById('editRowIndex').value = '';
+      document.getElementById('btnNameInput').value = '';
+      document.getElementById('btnUrlInput').value = '';
+      document.getElementById('requirePwdSelect').value = 'no';
+      document.getElementById('btnPwdInput').value = '';
+      document.getElementById('btnPwdInput').disabled = true;
+      document.getElementById('cancelEditBtn').style.display = 'none';
+    }
+
+    function startEditButton(btn) {
+      document.getElementById('formTitle').textContent = `編輯按鈕：${btn.name}`;
+      document.getElementById('editRowIndex').value = btn.rowIndex;
+      document.getElementById('btnNameInput').value = btn.name;
+      document.getElementById('btnUrlInput').value = btn.url;
+      document.getElementById('requirePwdSelect').value = btn.requirePwd ? 'yes' : 'no';
+      document.getElementById('btnPwdInput').disabled = !btn.requirePwd;
+      document.getElementById('btnPwdInput').value = btn.requirePwd ? btn.password : '';
+      document.getElementById('cancelEditBtn').style.display = 'inline-block';
+    }
+
+    async function saveButton() {
+      const rowIndex = document.getElementById('editRowIndex').value;
+      const name = document.getElementById('btnNameInput').value.trim();
+      const url = document.getElementById('btnUrlInput').value.trim();
+      const requirePwd = document.getElementById('requirePwdSelect').value === 'yes';
+      const password = document.getElementById('btnPwdInput').value.trim();
+
+      if (!name || !url) {
+        alert('請填寫「按鈕名稱」與「連結網址」。');
+        return;
+      }
+      if (requirePwd && !password) {
+        alert('已選擇需要密碼，請填寫密碼內容。');
+        return;
+      }
+
+      const saveBtn = document.getElementById('saveBtn');
+      saveBtn.disabled = true;
+      saveBtn.textContent = '同步中...';
+
+      const payload = {
+        action: rowIndex ? 'update' : 'add',
+        rowIndex: rowIndex ? Number(rowIndex) : null,
+        name,
+        url,
+        requirePwd,
+        password
+      };
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.status === 'success') {
+          resetForm();
+          await fetchButtons();
+        } else {
+          alert('儲存失敗：' + (json.message || '未知錯誤'));
+        }
+      } catch (err) {
+        console.error(err);
+        alert('傳送資料至試算表時發生錯誤。');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = '儲存並傳回後台';
+      }
+    }
+
+    async function deleteButton(btn) {
+      if (!confirm(`確定要刪除「${btn.name}」嗎？此動作會同步刪除試算表中的該列資料。`)) {
+        return;
+      }
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'delete',
+            rowIndex: btn.rowIndex
+          })
+        });
+        const json = await res.json();
+        if (json.status === 'success') {
+          if (document.getElementById('editRowIndex').value == btn.rowIndex) {
+            resetForm();
+          }
+          await fetchButtons();
+        } else {
+          alert('刪除失敗：' + (json.message || '未知錯誤'));
+        }
+      } catch (err) {
+        console.error(err);
+        alert('刪除時發生連線錯誤。');
+      }
+    }
+
+    function renderManageList() {
+      const manageListEl = document.getElementById('manageList');
+      if (buttonsData.length === 0) {
+        manageListEl.innerHTML = '<div class="status-text" style="margin:12px 0;">尚無資料</div>';
+        return;
+      }
+
+      manageListEl.innerHTML = '';
+      buttonsData.forEach((btn) => {
+        const item = document.createElement('div');
+        item.className = 'manage-item';
+        item.innerHTML = `
+          <div class="manage-item-info">
+            <div class="manage-item-title">
+              ${escapeHtml(btn.name)}
+              ${btn.requirePwd ? `<span style="font-size:12px;color:#d97706;">(密碼：${escapeHtml(btn.password)})</span>` : ''}
+            </div>
+            <div class="manage-item-url">${escapeHtml(btn.url)}</div>
+          </div>
+          <div class="manage-item-actions">
+            <button class="btn-edit">編輯</button>
+            <button class="btn-delete">刪除</button>
+          </div>
+        `;
+        item.querySelector('.btn-edit').onclick = () => startEditButton(btn);
+        item.querySelector('.btn-delete').onclick = () => deleteButton(btn);
+        manageListEl.appendChild(item);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
