@@ -1,9 +1,17 @@
 <!DOCTYPE html>
+<!--
+  班級主頁導覽與工具箱（整理版＋多功能階段計時器＋模式庫與階段漸深填滿）
+  結構：
+    1. <style>   樣式：側邊欄／時間大字報／倒數計時器／多功能階段計時器／抽籤／彈窗與表單
+    2. <body>    左側欄（功能切換＋常用連結）、右側四個分頁、四個彈窗
+    3. <script>  設定常數 → 資料載入 → 時間大字報 → 課表設定 → 計時器與多功能計時器 → 抽籤 → 後台同步
+  資料儲存：課表、每日時段、抽籤紀錄、多功能計時器設定與模式庫存在瀏覽器 localStorage；常用連結存在 Google 試算表（GAS）
+-->
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>班級主頁導覽</title>
+  <title>班級主頁導覽與工具箱</title>
   <style>
     * {
       box-sizing: border-box;
@@ -20,73 +28,57 @@
       display: flex;
     }
 
-    /* 左側 3/4 留白區域 */
-    .left-blank-area {
-      width: 75%;
+    /* 左側 15% 側邊欄 */
+    .left-sidebar {
+      width: 15%;
+      min-width: 180px;
+      flex-shrink: 0;
       height: 100%;
-      position: relative;
-      background-color: #f8fafc;
+      background-color: #ffffff;
+      border-right: 1px solid #e2e8f0;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 4px 0 16px rgba(15, 23, 42, 0.03);
+      overflow-y: auto;
     }
 
-    /* 左上角管理系統開啟按鈕 */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
     .admin-trigger-btn {
-      position: fixed;
-      top: 18px;
-      left: 18px;
-      z-index: 50;
       background-color: #ffffff;
       color: #334155;
       border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 10px 16px;
-      font-size: 14px;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       transition: all 0.2s ease;
     }
 
     .admin-trigger-btn:hover {
       background-color: #f1f5f9;
       border-color: #94a3b8;
-      transform: translateY(-1px);
-    }
-
-    /* 右側 1/4 按鈕區塊 */
-    .right-button-panel {
-      width: 25%;
-      min-width: 260px;
-      height: 100%;
-      background-color: #ffffff;
-      border-left: 1px solid #e2e8f0;
-      padding: 24px 20px;
-      display: flex;
-      flex-direction: column;
-      box-shadow: -4px 0 16px rgba(15, 23, 42, 0.03);
-    }
-
-    .panel-header {
-      font-size: 18px;
-      font-weight: 700;
-      color: #1e293b;
-      margin-bottom: 16px;
-      padding-bottom: 12px;
-      border-bottom: 2px solid #f1f5f9;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
     }
 
     .refresh-btn {
       background: none;
       border: none;
       color: #64748b;
-      font-size: 13px;
+      font-size: 12px;
       cursor: pointer;
-      padding: 4px 8px;
+      padding: 4px 6px;
       border-radius: 6px;
     }
 
@@ -95,57 +87,1118 @@
       color: #0f172a;
     }
 
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #64748b;
+      letter-spacing: 0.5px;
+      padding-bottom: 6px;
+      border-bottom: 1.5px solid #f1f5f9;
+      margin-bottom: 8px;
+    }
+
+    .tab-nav-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .tab-btn {
+      width: 100%;
+      padding: 10px 12px;
+      background-color: #f8fafc;
+      color: #334155;
+      border: 1px solid #e2e8f0;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      background-color: #eff6ff;
+      border-color: #bfdbfe;
+      color: #1d4ed8;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      border-color: #0f172a;
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.16);
+    }
+
+    .links-section {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 120px;
+    }
+
     .button-list {
       flex: 1;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      padding-right: 4px;
+      gap: 9px;
+      padding-right: 2px;
     }
 
     .nav-link-btn {
       width: 100%;
-      padding: 15px 18px;
+      padding: 11px 12px;
       background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
       color: #ffffff;
       border: none;
-      border-radius: 12px;
-      font-size: 16px;
+      border-radius: 10px;
+      font-size: 13px;
       font-weight: 600;
       text-align: left;
       cursor: pointer;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.18);
+      gap: 6px;
+      box-shadow: 0 3px 8px rgba(37, 99, 235, 0.16);
       transition: transform 0.15s ease, box-shadow 0.15s ease;
+      word-break: break-word;
     }
 
     .nav-link-btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 14px rgba(37, 99, 235, 0.28);
-    }
-
-    .nav-link-btn:active {
-      transform: translateY(0);
+      transform: translateY(-1px);
+      box-shadow: 0 5px 12px rgba(37, 99, 235, 0.25);
     }
 
     .lock-badge {
-      font-size: 13px;
+      font-size: 12px;
       background: rgba(255, 255, 255, 0.22);
-      padding: 2px 8px;
+      padding: 2px 6px;
       border-radius: 999px;
+      flex-shrink: 0;
     }
 
     .status-text {
       text-align: center;
       color: #64748b;
-      font-size: 14px;
-      margin-top: 32px;
+      font-size: 12px;
+      margin-top: 18px;
     }
 
-    /* 彈窗遮罩 */
+    .sync-status-hint {
+      font-size: 11px;
+      color: #64748b;
+      line-height: 1.4;
+      padding: 6px 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }
+
+    /* 右側 85% 主內容區 */
+    .right-workspace {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      background-color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .tab-page {
+      display: none;
+      width: 100%;
+      height: 100%;
+    }
+
+    .tab-page.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 分頁一：上方時間 30% + 下方自動縮放字級大字報 70% */
+    .time-page-container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .time-top-30 {
+      height: 30%;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      border-bottom: 1.5px solid #e2e8f0;
+      padding: 10px 24px;
+      text-align: center;
+    }
+
+    .date-weekday-text {
+      font-size: clamp(18px, 2vw, 30px);
+      font-weight: 700;
+      color: #475569;
+      letter-spacing: 2px;
+      margin-bottom: 2px;
+    }
+
+    .clock-time-text {
+      font-size: clamp(54px, 7.6vw, 118px);
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.02;
+      letter-spacing: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .time-bottom-70 {
+      height: 70%;
+      width: 100%;
+      padding: 16px 26px 22px;
+      background-color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .floating-schedule-btn {
+      position: absolute;
+      top: 14px;
+      right: 20px;
+      z-index: 10;
+      background-color: #ffffff;
+      color: #1e293b;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 8px 15px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+      transition: all 0.15s ease;
+    }
+
+    .floating-schedule-btn:hover {
+      background-color: #eff6ff;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+
+    .poster-board {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      background: #ffffff;
+      border: 2px solid #e2e8f0;
+      border-radius: 26px;
+      padding: 24px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+      box-shadow: 0 8px 26px rgba(15, 23, 42, 0.05);
+      overflow: hidden;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .poster-board.mode-class {
+      background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%);
+      border-color: #93c5fd;
+    }
+
+    .poster-board.mode-break {
+      background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+      border-color: #fbbf24;
+    }
+
+    .poster-board.mode-daily {
+      background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%);
+      border-color: #34d399;
+    }
+
+    .poster-time-tag {
+      font-size: clamp(16px, 1.6vw, 24px);
+      font-weight: 800;
+      color: #475569;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid #cbd5e1;
+      padding: 5px 18px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .poster-main-text {
+      width: 100%;
+      font-size: 112px;
+      font-weight: 900;
+      color: #0f172a;
+      line-height: 1.15;
+      letter-spacing: 2px;
+      overflow-wrap: anywhere;
+    }
+
+    .poster-board.mode-class .poster-main-text {
+      color: #1e3a8a;
+    }
+
+    .poster-board.mode-break .poster-main-text {
+      color: #92400e;
+    }
+
+    .poster-board.mode-daily .poster-main-text {
+      color: #065f46;
+    }
+
+    .poster-sub-text {
+      width: 100%;
+      font-size: 32px;
+      font-weight: 700;
+      color: #334155;
+      line-height: 1.35;
+      max-width: 92%;
+      overflow-wrap: anywhere;
+    }
+
+    .poster-extra-strip {
+      margin-top: 4px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      max-width: 95%;
+      flex-shrink: 0;
+    }
+
+    .extra-pill {
+      font-size: clamp(14px, 1.25vw, 19px);
+      font-weight: 700;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+    }
+
+    .extra-pill.temp {
+      background: #fff7ed;
+      color: #c2410c;
+      border-color: #fdba74;
+    }
+
+    /* 每日彈性時間：勾選號碼、自動後推與星期勾選區塊 */
+    .option-check-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      align-items: center;
+      padding: 8px 10px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+    }
+
+    .weekday-advance-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 10px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+    }
+
+    .weekday-advance-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .seat-subpanel {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .seat-subpanel-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .meal-seat-picker {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 6px;
+    }
+
+    .meal-seat-btn {
+      padding: 7px 4px;
+      border-radius: 8px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: #1e293b;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: all 0.12s ease;
+    }
+
+    .meal-seat-btn.selected {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #1d4ed8;
+    }
+
+    .meal-seat-btn.locked {
+      border-color: #d97706;
+      box-shadow: inset 0 0 0 1.5px #d97706;
+    }
+
+    .meal-seat-btn.selected.locked {
+      background: #b45309;
+      border-color: #92400e;
+      color: #ffffff;
+    }
+
+    .meal-seat-lock-tag {
+      font-size: 10px;
+      opacity: 0.9;
+    }
+
+    .meal-action-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: #475569;
+    }
+
+    /* 分頁二：放大版倒數計時器 */
+    .timer-page-container {
+      padding: 28px 36px;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .page-heading {
+      font-size: clamp(26px, 2.4vw, 34px);
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .timer-card {
+      flex: 1;
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 22px;
+      padding: 28px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+      overflow-y: auto;
+    }
+
+    .timer-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      align-items: flex-end;
+    }
+
+    .timer-input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .timer-input-group label {
+      font-size: 15px;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .timer-input-group input {
+      padding: 12px 16px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 600;
+      background: #ffffff;
+    }
+
+    .timer-input-group input[type="number"] {
+      width: 120px;
+    }
+
+    .timer-display-stage {
+      flex: 1;
+      background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+      border: 1.5px solid #e2e8f0;
+      border-radius: 20px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .timer-title-display {
+      font-size: clamp(26px, 2.8vw, 42px);
+      font-weight: 800;
+      color: #1e40af;
+    }
+
+    .timer-countdown {
+      font-size: clamp(88px, 14vw, 190px);
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1;
+      letter-spacing: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-countdown.warning {
+      color: #dc2626;
+    }
+
+    .timer-btn-row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn-timer-lg {
+      padding: 14px 28px;
+      font-size: 19px;
+      font-weight: 700;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    /* 分頁三：多功能階段計時器（由左至右分段時間線＋不同階段顏色由淡變深填滿） */
+    .multi-timer-page {
+      padding: 24px 34px;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+    }
+
+    .multi-timer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .multi-header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .quick-preset-select {
+      padding: 9px 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .stopwatch-setting-btn {
+      background: #ffffff;
+      color: #0f172a;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 9px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+      transition: all 0.15s ease;
+    }
+
+    .stopwatch-setting-btn:hover {
+      background: #eff6ff;
+      border-color: #60a5fa;
+      color: #1d4ed8;
+      transform: translateY(-1px);
+    }
+
+    .stopwatch-icon-svg {
+      width: 22px;
+      height: 22px;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    .multi-timer-card {
+      flex: 1;
+      min-height: 0;
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 22px;
+      padding: 24px 30px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+    }
+
+    .multi-topic-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1.5px solid #f1f5f9;
+    }
+
+    .multi-topic-badge {
+      font-size: clamp(22px, 2.3vw, 34px);
+      font-weight: 900;
+      color: #0f172a;
+      overflow-wrap: anywhere;
+    }
+
+    .multi-total-summary {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .multi-total-clock {
+      font-size: clamp(32px, 3.8vw, 52px);
+      font-weight: 900;
+      color: #1d4ed8;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .multi-total-sub {
+      font-size: 14px;
+      font-weight: 700;
+      color: #64748b;
+    }
+
+    .timeline-bar-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .timeline-track {
+      width: 100%;
+      height: 82px;
+      background: #f1f5f9;
+      border: 2px solid #cbd5e1;
+      border-radius: 18px;
+      display: flex;
+      overflow: hidden;
+      box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+
+    .timeline-segment {
+      position: relative;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 0 10px;
+      border-right: 2.5px solid #ffffff;
+      background-color: var(--seg-light, #dbeafe);
+      overflow: hidden;
+      transition: box-shadow 0.2s ease;
+    }
+
+    .timeline-segment:last-child {
+      border-right: none;
+    }
+
+    .timeline-segment.active {
+      box-shadow: inset 0 0 0 3px var(--seg-dark, #1d4ed8);
+    }
+
+    .timeline-segment-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: linear-gradient(
+        90deg,
+        var(--seg-mid, #3b82f6) 0%,
+        var(--seg-dark, #1d4ed8) 100%
+      );
+      transition: width 0.12s linear;
+      z-index: 1;
+    }
+
+    .timeline-segment-label {
+      position: relative;
+      z-index: 2;
+      font-size: clamp(14px, 1.4vw, 20px);
+      font-weight: 900;
+      color: var(--seg-text-light, #1e3a8a);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+      transition: color 0.15s ease;
+    }
+
+    .timeline-segment-pct {
+      position: relative;
+      z-index: 2;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--seg-text-light, #1e3a8a);
+      opacity: 0.85;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timeline-segment.half-filled .timeline-segment-label,
+    .timeline-segment.half-filled .timeline-segment-pct,
+    .timeline-segment.completed .timeline-segment-label,
+    .timeline-segment.completed .timeline-segment-pct {
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
+    }
+
+    .timeline-axis-labels {
+      display: flex;
+      width: 100%;
+      gap: 4px;
+    }
+
+    .timeline-axis-item {
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #475569;
+      padding: 2px 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .axis-color-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--seg-dark, #2563eb);
+      flex-shrink: 0;
+    }
+
+    .current-step-focus {
+      flex: 1;
+      min-height: 130px;
+      background: linear-gradient(180deg, var(--focus-light, #eff6ff) 0%, #ffffff 100%);
+      border: 2px solid var(--focus-border, #93c5fd);
+      border-radius: 20px;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 8px;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .current-step-focus.finished {
+      background: linear-gradient(180deg, #ecfdf5 0%, #d1fae5 100%);
+      border-color: #6ee7b7;
+    }
+
+    .current-step-tag {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--focus-dark, #1d4ed8);
+      background: #ffffff;
+      border: 1.5px solid var(--focus-border, #bfdbfe);
+      padding: 4px 14px;
+      border-radius: 999px;
+    }
+
+    .current-step-focus.finished .current-step-tag {
+      color: #059669;
+      border-color: #6ee7b7;
+    }
+
+    .current-step-name {
+      font-size: clamp(36px, 4.6vw, 68px);
+      font-weight: 900;
+      color: #0f172a;
+      line-height: 1.15;
+      overflow-wrap: anywhere;
+    }
+
+    .current-step-remaining {
+      font-size: clamp(18px, 1.9vw, 26px);
+      font-weight: 700;
+      color: #334155;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 已儲存模式庫區塊 */
+    .saved-presets-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 190px;
+      overflow-y: auto;
+    }
+
+    .preset-item-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      flex-wrap: wrap;
+    }
+
+    .preset-item-card.editing {
+      border-color: #2563eb;
+      background: #eff6ff;
+    }
+
+    .preset-color-swatches {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .preset-swatch-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1px solid rgba(15, 23, 42, 0.18);
+      display: inline-block;
+    }
+
+    .task-step-editor-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .task-step-row {
+      display: grid;
+      grid-template-columns: 36px 1fr 84px 84px 118px auto;
+      gap: 8px;
+      align-items: center;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    @media (max-width: 640px) {
+      .task-step-row {
+        grid-template-columns: 32px 1fr auto;
+      }
+    }
+
+    .task-step-index {
+      font-weight: 800;
+      color: #2563eb;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    .task-step-row input[type="text"],
+    .task-step-row input[type="number"],
+    .task-step-row select {
+      width: 100%;
+      padding: 7px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      background: #ffffff;
+    }
+
+    .task-step-time-cell {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .step-color-picker-wrap {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .step-color-preview {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(15, 23, 42, 0.2);
+    }
+
+    /* 通用控制列與輸入元件 */
+    .exam-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: flex-end;
+    }
+
+    .exam-input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .exam-input-group label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .exam-input-group input,
+    .exam-input-group select {
+      padding: 10px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 15px;
+      background: #ffffff;
+    }
+
+    .exam-btn-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    /* 分頁四：27 位學生抽籤抽獎系統 */
+    .lottery-page-container {
+      padding: 24px 32px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+    }
+
+    .lottery-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .lottery-badge-info {
+      font-size: 14px;
+      font-weight: 700;
+      color: #1d4ed8;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+
+    .lottery-main-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .lottery-panel {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+      overflow-y: auto;
+    }
+
+    .lottery-stage {
+      background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+      border: 2px solid #bfdbfe;
+      border-radius: 16px;
+      padding: 24px 18px;
+      min-height: 140px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-align: center;
+    }
+
+    .lottery-stage-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .lottery-winners-display {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .winner-chip {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #ffffff;
+      font-size: clamp(28px, 3.2vw, 44px);
+      font-weight: 800;
+      padding: 10px 22px;
+      border-radius: 16px;
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.25);
+      line-height: 1.1;
+    }
+
+    .winner-chip.rolling {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      box-shadow: 0 8px 18px rgba(217, 119, 6, 0.25);
+    }
+
+    .seat-grid-27 {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 8px;
+    }
+
+    .seat-tile {
+      padding: 10px 4px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 15px;
+      font-weight: 800;
+      text-align: center;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .seat-tile.drawn {
+      background: #f1f5f9;
+      color: #94a3b8;
+      border-color: #e2e8f0;
+      text-decoration: line-through;
+    }
+
+    .seat-tile.current-win {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #1d4ed8;
+      transform: scale(1.05);
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      max-height: 260px;
+    }
+
+    .history-item {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: #334155;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .history-item strong {
+      color: #1d4ed8;
+      font-size: 15px;
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #334155;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* 彈窗與表單樣式 */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -162,12 +1215,11 @@
       display: flex;
     }
 
-    /* 管理系統彈窗 */
     .admin-modal {
       background: #ffffff;
       width: 100%;
-      max-width: 680px;
-      max-height: 88vh;
+      max-width: 900px;
+      max-height: 90vh;
       border-radius: 16px;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18);
       display: flex;
@@ -176,7 +1228,7 @@
     }
 
     .modal-header {
-      padding: 18px 24px;
+      padding: 16px 22px;
       background: #f8fafc;
       border-bottom: 1px solid #e2e8f0;
       display: flex;
@@ -198,20 +1250,44 @@
       line-height: 1;
     }
 
+    .modal-tabs {
+      display: flex;
+      border-bottom: 1px solid #e2e8f0;
+      background: #f8fafc;
+      padding: 0 22px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .modal-tab-btn {
+      padding: 10px 14px;
+      background: none;
+      border: none;
+      border-bottom: 2.5px solid transparent;
+      font-size: 14px;
+      font-weight: 700;
+      color: #64748b;
+      cursor: pointer;
+    }
+
+    .modal-tab-btn.active {
+      color: #2563eb;
+      border-bottom-color: #2563eb;
+    }
+
     .modal-body {
-      padding: 20px 24px;
+      padding: 20px 22px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 18px;
     }
 
-    /* 表單區塊 */
     .form-card {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
       border-radius: 12px;
-      padding: 16px;
+      padding: 14px 16px;
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -225,7 +1301,7 @@
 
     .form-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 12px;
     }
 
@@ -233,10 +1309,6 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-    }
-
-    .form-group.full-width {
-      grid-column: 1 / -1;
     }
 
     .form-group label {
@@ -247,7 +1319,7 @@
 
     .form-group input,
     .form-group select {
-      padding: 9px 12px;
+      padding: 8px 10px;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
       font-size: 14px;
@@ -264,14 +1336,14 @@
       display: flex;
       gap: 10px;
       justify-content: flex-end;
-      margin-top: 4px;
+      flex-wrap: wrap;
     }
 
     .btn-primary {
       background-color: #2563eb;
       color: #ffffff;
       border: none;
-      padding: 9px 18px;
+      padding: 9px 16px;
       border-radius: 8px;
       font-size: 14px;
       font-weight: 600;
@@ -291,14 +1363,67 @@
       background-color: #e2e8f0;
       color: #334155;
       border: none;
-      padding: 9px 16px;
+      padding: 9px 14px;
       border-radius: 8px;
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
     }
 
-    /* 現有按鈕管理清單 */
+    .btn-secondary:hover {
+      background-color: #cbd5e1;
+    }
+
+    .btn-success {
+      background-color: #059669;
+      color: #ffffff;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-success:hover {
+      background-color: #047857;
+    }
+
+    .schedule-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: #ffffff;
+    }
+
+    .schedule-table th,
+    .schedule-table td {
+      border: 1px solid #e2e8f0;
+      padding: 8px;
+      text-align: center;
+      vertical-align: top;
+    }
+
+    .schedule-table th {
+      background: #f1f5f9;
+      color: #1e293b;
+      font-weight: 700;
+    }
+
+    .slot-cell-inputs {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slot-cell-inputs input {
+      width: 100%;
+      padding: 5px 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 12px;
+    }
+
     .manage-list {
       display: flex;
       flex-direction: column;
@@ -309,7 +1434,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 12px 14px;
+      padding: 10px 14px;
       border: 1px solid #e2e8f0;
       border-radius: 10px;
       background: #ffffff;
@@ -323,37 +1448,15 @@
 
     .manage-item-title {
       font-weight: 700;
-      font-size: 15px;
+      font-size: 14px;
       color: #1e293b;
-      display: flex;
-      align-items: center;
-      gap: 6px;
     }
 
     .manage-item-url {
       font-size: 12px;
       color: #64748b;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
       margin-top: 2px;
-    }
-
-    .manage-item-actions {
-      display: flex;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .btn-edit {
-      background: #eff6ff;
-      color: #2563eb;
-      border: 1px solid #bfdbfe;
-      padding: 6px 10px;
-      border-radius: 6px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
+      word-break: break-all;
     }
 
     .btn-delete {
@@ -362,12 +1465,22 @@
       border: 1px solid #fecaca;
       padding: 6px 10px;
       border-radius: 6px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
     }
 
-    /* 密碼輸入彈窗 */
+    .btn-edit {
+      background: #eff6ff;
+      color: #2563eb;
+      border: 1px solid #bfdbfe;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
     .pwd-modal {
       background: #ffffff;
       width: 100%;
@@ -380,35 +1493,454 @@
       gap: 14px;
     }
 
-    .pwd-modal h3 {
-      font-size: 17px;
-      color: #0f172a;
-    }
-
     .pwd-error {
       color: #dc2626;
       font-size: 13px;
       display: none;
     }
+
+    /* 鍵盤操作時顯示焦點框（無障礙） */
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid #93c5fd;
+      outline-offset: 2px;
+    }
+
+    /* 使用者系統設定「減少動態效果」時關閉動畫 */
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
   </style>
 </head>
 <body>
 
-  <!-- 左側 3/4 留白區 -->
-  <div class="left-blank-area">
-    <button class="admin-trigger-btn" onclick="openAdminModal()">
-      ⚙️ 管理按鈕
-    </button>
+  <!-- 左側 15% 側邊欄 -->
+  <aside class="left-sidebar">
+    <div class="top-bar">
+      <button class="admin-trigger-btn" onclick="openAdminModal()">
+        ⚙️ 管理按鈕
+      </button>
+      <button class="refresh-btn" onclick="syncBackendAll()" title="重新同步試算表按鈕與課表">↻ 重整</button>
+    </div>
+
+    <div class="sync-status-hint" id="scheduleSyncStatus">課表來源：同步中...</div>
+
+    <div>
+      <div class="section-title">功能區</div>
+      <div class="tab-nav-group">
+        <button class="tab-btn active" id="tabBtnTime" onclick="switchTab('time')">🕒 時間</button>
+        <button class="tab-btn" id="tabBtnTimer" onclick="switchTab('timer')">⏳ 倒數計時器</button>
+        <button class="tab-btn" id="tabBtnMultiTimer" onclick="switchTab('multiTimer')">⏱️ 多功能計時器</button>
+        <button class="tab-btn" id="tabBtnExtra" onclick="switchTab('extra')">🎲 抽獎抽籤</button>
+      </div>
+    </div>
+
+    <div class="links-section">
+      <div class="section-title">常用連結</div>
+      <div class="button-list" id="buttonList">
+        <div class="status-text">載入按鈕中...</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 右側 85% 主內容區 -->
+  <main class="right-workspace">
+
+    <!-- 分頁一：時間（30%） + 自動縮放字級大字報（70%） -->
+    <section class="tab-page active" id="pageTime">
+      <div class="time-page-container">
+        <div class="time-top-30">
+          <div class="date-weekday-text" id="dateWeekdayText">12/15 星期二</div>
+          <div class="clock-time-text" id="clockTimeText">下午03:39</div>
+        </div>
+
+        <div class="time-bottom-70">
+          <button class="floating-schedule-btn" onclick="openScheduleModal()">🗓️ 時間表設定</button>
+
+          <div class="poster-board" id="posterBoard">
+            <div class="poster-time-tag" id="posterTimeTag">目前時段</div>
+            <div class="poster-main-text" id="posterMainText">尚未設定課表</div>
+            <div class="poster-sub-text" id="posterSubText">點擊右上角「時間表設定」編輯課表與每日彈性時間</div>
+            <div class="poster-extra-strip" id="posterExtraStrip"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 分頁二：放大版倒數計時器 -->
+    <section class="tab-page" id="pageTimer">
+      <div class="timer-page-container">
+        <h1 class="page-heading">⏳ 倒數計時器</h1>
+        <div class="timer-card">
+          <div class="timer-controls">
+            <div class="timer-input-group">
+              <label for="timerTitleInput">計時標題</label>
+              <input type="text" id="timerTitleInput" value="倒數計時" oninput="updateTimerTitle()" />
+            </div>
+            <div class="timer-input-group">
+              <label for="timerMinutesInput">分鐘</label>
+              <input type="number" id="timerMinutesInput" value="10" min="0" max="300" onchange="resetCountdownTimer()" />
+            </div>
+            <div class="timer-input-group">
+              <label for="timerSecondsInput">秒數</label>
+              <input type="number" id="timerSecondsInput" value="0" min="0" max="59" onchange="resetCountdownTimer()" />
+            </div>
+          </div>
+
+          <div class="timer-display-stage">
+            <div class="timer-title-display" id="timerTitleDisplay">倒數計時</div>
+            <div class="timer-countdown" id="timerCountdownDisplay">10:00</div>
+          </div>
+
+          <div class="timer-btn-row">
+            <button class="btn-primary btn-timer-lg" id="startTimerBtn" onclick="startCountdownTimer()">開始計時</button>
+            <button class="btn-secondary btn-timer-lg" onclick="pauseCountdownTimer()">暫停</button>
+            <button class="btn-secondary btn-timer-lg" onclick="resetCountdownTimer()">重設</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 分頁三：多功能階段計時器 -->
+    <section class="tab-page" id="pageMultiTimer">
+      <div class="multi-timer-page">
+        <div class="multi-timer-header">
+          <h1 class="page-heading">⏱️ 多功能計時器</h1>
+          <div class="multi-header-right">
+            <select id="quickPresetSelect" class="quick-preset-select" onchange="applyQuickPreset(this.value)" title="快速切換已儲存的計時模式">
+              <option value="">選擇已存模式...</option>
+            </select>
+            <button type="button" class="stopwatch-setting-btn" onclick="openMultiTimerModal()" title="設定任務、儲存模式與各階段時間顏色">
+              <svg class="stopwatch-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="13" r="8"></circle>
+                <path d="M12 9v4l2.5 2.5"></path>
+                <path d="M9 2h6"></path>
+                <path d="M12 2v3"></path>
+                <path d="M18.5 6.5l1.5-1.5"></path>
+              </svg>
+              <span>碼表設定</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="multi-timer-card">
+          <div class="multi-topic-banner">
+            <div class="multi-topic-badge" id="multiTopicTitleDisplay">任務：尚未設定任務</div>
+            <div class="multi-total-summary">
+              <div class="multi-total-clock" id="multiTotalRemainingDisplay">00:00</div>
+              <div class="multi-total-sub" id="multiTotalSubDisplay">請點擊右上角碼表圖示設定任務步驟與時間</div>
+            </div>
+          </div>
+
+          <div class="timeline-bar-wrapper">
+            <div class="timeline-track" id="multiTimelineTrack"></div>
+            <div class="timeline-axis-labels" id="multiTimelineAxis"></div>
+          </div>
+
+          <div class="current-step-focus" id="multiCurrentStepCard">
+            <div class="current-step-tag" id="multiCurrentStepBadge">目前階段</div>
+            <div class="current-step-name" id="multiCurrentStepName">尚未設定步驟</div>
+            <div class="current-step-remaining" id="multiCurrentStepRemain">本階段剩餘：00:00</div>
+          </div>
+
+          <div class="timer-btn-row">
+            <button type="button" class="btn-primary btn-timer-lg" id="multiStartBtn" onclick="startMultiTimer()">開始</button>
+            <button type="button" class="btn-secondary btn-timer-lg" onclick="pauseMultiTimer()">暫停</button>
+            <button type="button" class="btn-secondary btn-timer-lg" onclick="resetMultiTimer()">重來</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 分頁四：27 位學生抽籤抽獎系統 -->
+    <section class="tab-page" id="pageExtra">
+      <div class="lottery-page-container">
+        <div class="lottery-top-row">
+          <h1 class="page-heading">🎲 班級抽籤抽獎系統（共 27 位學生）</h1>
+          <div class="lottery-badge-info" id="lotteryPoolInfo">可抽人數：27 / 27 人</div>
+        </div>
+
+        <div class="lottery-main-grid">
+          <div class="lottery-panel">
+            <div class="exam-controls">
+              <div class="exam-input-group">
+                <label for="drawCountSelect">每次抽出人數</label>
+                <select id="drawCountSelect">
+                  <option value="1" selected>1 位</option>
+                  <option value="2">2 位</option>
+                  <option value="3">3 位</option>
+                  <option value="4">4 位</option>
+                  <option value="5">5 位</option>
+                  <option value="10">10 位</option>
+                </select>
+              </div>
+
+              <label class="checkbox-label">
+                <input type="checkbox" id="noRepeatCheckbox" checked onchange="renderSeatGrid27()" />
+                不重複抽中已抽過座號
+              </label>
+
+              <label class="checkbox-label">
+                <input type="checkbox" id="animateDrawCheckbox" checked />
+                跳動抽籤動畫
+              </label>
+            </div>
+
+            <div class="lottery-stage">
+              <div class="lottery-stage-label" id="lotteryStageLabel">按下「開始抽獎」從 1～27 號中抽出幸運同學</div>
+              <div class="lottery-winners-display" id="lotteryWinnersDisplay">
+                <span class="status-text" style="margin:0; font-size:15px;">尚未開始抽獎</span>
+              </div>
+            </div>
+
+            <div class="exam-btn-row">
+              <button class="btn-primary" id="startLotteryBtn" onclick="runLotteryDraw()">🎉 開始抽獎</button>
+              <button class="btn-secondary" onclick="resetLotteryPool()">↺ 重設 27 人名單</button>
+            </div>
+
+            <div>
+              <div class="section-title">1～27 號座號狀態</div>
+              <div class="seat-grid-27" id="seatGrid27"></div>
+            </div>
+          </div>
+
+          <div class="lottery-panel">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div class="section-title" style="margin-bottom:0; border-bottom:none; padding-bottom:0;">抽籤紀錄</div>
+              <button class="btn-delete" onclick="clearLotteryHistory()">清除紀錄</button>
+            </div>
+            <div class="history-list" id="lotteryHistoryList">
+              <div class="status-text">目前尚無抽籤紀錄</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 多功能計時器設定小視窗 -->
+  <div class="modal-overlay" id="multiTimerModalOverlay">
+    <div class="admin-modal" style="max-width: 740px;">
+      <div class="modal-header">
+        <h2>⏱️ 設定任務、模式庫與分段時間</h2>
+        <button type="button" class="close-btn" onclick="closeMultiTimerModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <!-- 已儲存模式庫 -->
+        <div class="form-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div class="form-card-title">已儲存的計時模式（下次可直接套用、編輯或刪除）</div>
+            <span style="font-size:12px; color:#64748b;" id="presetCountHint">共 0 套模式</span>
+          </div>
+          <div class="saved-presets-list" id="savedPresetsList"></div>
+        </div>
+
+        <!-- 任務主題與模式名稱 -->
+        <div class="form-card">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="multiTopicInput">任務主題名稱</label>
+              <input type="text" id="multiTopicInput" placeholder="例如：小組討論 / 閱讀理解" />
+            </div>
+            <div class="form-group">
+              <label for="multiPresetNameInput">儲存為模式名稱（選填，預設同任務主題）</label>
+              <input type="text" id="multiPresetNameInput" placeholder="例如：分組討論 3+3+3 分鐘" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 步驟與各階段顏色 -->
+        <div class="form-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <div class="form-card-title">任務步驟、時間與顏色（由左至右依序進行，時間過了顏色由淡變深）</div>
+            </div>
+            <button type="button" class="btn-secondary" onclick="addDraftMultiStep()">＋ 新增步驟</button>
+          </div>
+          <div class="task-step-editor-list" id="multiStepEditorList"></div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn-secondary" onclick="closeMultiTimerModal()">取消</button>
+          <button type="button" class="btn-success" id="saveAsPresetBtn" onclick="saveCurrentDraftAsPreset()">💾 儲存此模式</button>
+          <button type="button" class="btn-primary" onclick="saveMultiTimerConfig()">套用設定</button>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <!-- 右側 1/4 按鈕區 -->
-  <div class="right-button-panel">
-    <div class="panel-header">
-      <span>常用連結</span>
-      <button class="refresh-btn" onclick="fetchButtons()" title="重新同步試算表">↻ 重新整理</button>
-    </div>
-    <div class="button-list" id="buttonList">
-      <div class="status-text">載入按鈕中...</div>
+  <!-- 時間表設定彈窗 -->
+  <div class="modal-overlay" id="scheduleModalOverlay">
+    <div class="admin-modal">
+      <div class="modal-header">
+        <h2>時間表與每日彈性時段設定</h2>
+        <button class="close-btn" onclick="closeScheduleModal()">&times;</button>
+      </div>
+      <div class="modal-tabs">
+        <button class="modal-tab-btn active" id="mTabTimetable" onclick="switchScheduleTab('timetable')">1. 週一至週五課表</button>
+        <button class="modal-tab-btn" id="mTabDaily" onclick="switchScheduleTab('daily')">2. 每日彈性時間</button>
+        <button class="modal-tab-btn" id="mTabRoutine" onclick="switchScheduleTab('routine')">3. 每週常態活動</button>
+        <button class="modal-tab-btn" id="mTabTemp" onclick="switchScheduleTab('temp')">4. 單日臨時事項</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- 1. 課表 -->
+        <div id="sPanelTimetable">
+          <div class="form-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <div class="form-card-title">各節上下課時間設定（同步後台「課表」分頁）</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn-secondary" onclick="clearLocalTimetableAndSync()">🧹 清除本機快取並重讀後台</button>
+                <button type="button" class="btn-secondary" onclick="syncBackendAll()">↻ 從後台重新讀取課表</button>
+              </div>
+            </div>
+            <div class="manage-list" id="periodTimesEditor"></div>
+          </div>
+          <div class="form-card" style="margin-top:12px;">
+            <div class="form-card-title">週一至週五課表與下課準備用具（下課自動顯示「準備OO課用具」）</div>
+            <div style="overflow-x:auto;">
+              <table class="schedule-table" id="weeklyTimetableEditor"></table>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn-primary" onclick="saveTimetableData()">儲存本機課表設定</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. 每日彈性時間 -->
+        <div id="sPanelDaily" style="display:none;">
+          <div class="form-card">
+            <div class="form-card-title" id="dailyFormTitle">新增 / 調整每日重複時段（大字報顯示）</div>
+            <input type="hidden" id="editDailyId" value="" />
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="dailyStartInput">開始時間</label>
+                <input type="time" id="dailyStartInput" value="12:20" />
+              </div>
+              <div class="form-group">
+                <label for="dailyEndInput">結束時間</label>
+                <input type="time" id="dailyEndInput" value="12:35" />
+              </div>
+              <div class="form-group" style="grid-column: span 2;">
+                <label for="dailyMainMsgInput">大字報顯示文字</label>
+                <input type="text" id="dailyMainMsgInput" placeholder="例如：抬餐桶 / 安靜用餐 / 倒廚餘" />
+              </div>
+              <div class="form-group" style="grid-column: 1 / -1;">
+                <label for="dailySubMsgInput">下方補充說明（選填）</label>
+                <input type="text" id="dailySubMsgInput" placeholder="例如：請動作輕聲、注意安全" />
+              </div>
+            </div>
+
+            <div class="option-check-row">
+              <label class="checkbox-label">
+                <input type="checkbox" id="dailyUseSeatsCheckbox" onchange="handleDailyUseSeatsChange()" />
+                勾選此項要搭配座號（1～27 號）
+              </label>
+            </div>
+
+            <div class="seat-subpanel" id="dailySeatSubpanel" style="display:none;">
+              <div class="seat-subpanel-top">
+                <strong id="dailySeatSummaryText">已選號碼：無</strong>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" class="btn-secondary" onclick="extendDraftSeatsFromLast()">➡️ 依最後一碼往後推（補滿4位）</button>
+                  <button type="button" class="btn-secondary" onclick="toggleLockDraftLastSeat()">🔒 鎖定／解鎖最後點選號</button>
+                  <button type="button" class="btn-secondary" onclick="unlockAllDraftSeats()">🔓 全部解鎖</button>
+                </div>
+              </div>
+              <div class="meal-seat-picker" id="draftSeatPicker"></div>
+              <div class="meal-action-row">
+                <span><strong>點號碼</strong>切換選取；<strong>點右側鎖頭</strong>鎖定不輪替（例如固定抬一週）。</span>
+              </div>
+            </div>
+
+            <div class="option-check-row">
+              <label class="checkbox-label">
+                <input type="checkbox" id="dailyAutoAdvanceCheckbox" onchange="handleDailyAutoAdvanceChange()" />
+                勾選此項要自動後推（跨日依設定星期往後推）
+              </label>
+            </div>
+
+            <div class="weekday-advance-row" id="dailyWeekdayRow" style="display:none;">
+              <span class="weekday-advance-label">一週哪幾天要自動推：</span>
+              <label class="checkbox-label"><input type="checkbox" class="adv-day-cb" value="1" checked /> 一</label>
+              <label class="checkbox-label"><input type="checkbox" class="adv-day-cb" value="2" checked /> 二</label>
+              <label class="checkbox-label"><input type="checkbox" class="adv-day-cb" value="3" checked /> 三</label>
+              <label class="checkbox-label"><input type="checkbox" class="adv-day-cb" value="4" checked /> 四</label>
+              <label class="checkbox-label"><input type="checkbox" class="adv-day-cb" value="5" checked /> 五</label>
+              <label class="checkbox-label"><input type="checkbox" class="adv-day-cb" value="6" /> 六</label>
+              <label class="checkbox-label"><input type="checkbox" class="adv-day-cb" value="0" /> 日</label>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" class="btn-secondary" id="cancelDailyEditBtn" style="display:none;" onclick="resetDailyForm()">取消編輯</button>
+              <button type="button" class="btn-primary" onclick="saveDailyItem()">儲存每日時段</button>
+            </div>
+          </div>
+          <div class="manage-list" id="dailyManageList"></div>
+        </div>
+
+        <!-- 3. 每週常態性活動 -->
+        <div id="sPanelRoutine" style="display:none;">
+          <div class="form-card">
+            <div class="form-card-title">新增每週固定活動</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="routineDaySelect">星期</label>
+                <select id="routineDaySelect">
+                  <option value="1">星期一</option>
+                  <option value="2">星期二</option>
+                  <option value="3">星期三</option>
+                  <option value="4">星期四</option>
+                  <option value="5">星期五</option>
+                  <option value="6">星期六</option>
+                  <option value="0">星期日</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="routineStartInput">開始時間</label>
+                <input type="time" id="routineStartInput" value="08:00" />
+              </div>
+              <div class="form-group">
+                <label for="routineEndInput">結束時間</label>
+                <input type="time" id="routineEndInput" value="08:30" />
+              </div>
+              <div class="form-group">
+                <label for="routineTitleInput">活動內容</label>
+                <input type="text" id="routineTitleInput" placeholder="例如：晨讀時間 / 班級打掃" />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn-primary" onclick="addRoutineItem()">加入每週活動</button>
+            </div>
+          </div>
+          <div class="manage-list" id="routineManageList"></div>
+        </div>
+
+        <!-- 4. 臨時事項 -->
+        <div id="sPanelTemp" style="display:none;">
+          <div class="form-card">
+            <div class="form-card-title">新增單日臨時事項</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="tempDateInput">日期</label>
+                <input type="date" id="tempDateInput" />
+              </div>
+              <div class="form-group">
+                <label for="tempTimeInput">時間</label>
+                <input type="time" id="tempTimeInput" value="15:40" />
+              </div>
+              <div class="form-group" style="grid-column: span 2;">
+                <label for="tempTaskInput">要做什麼事情</label>
+                <input type="text" id="tempTaskInput" placeholder="例如：收回數學習作、發放通知單" />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn-primary" onclick="addTempItem()">加入臨時事項</button>
+            </div>
+          </div>
+          <div class="manage-list" id="tempManageList"></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -420,7 +1952,6 @@
         <button class="close-btn" onclick="closeAdminModal()">&times;</button>
       </div>
       <div class="modal-body">
-        <!-- 新增 / 編輯表單 -->
         <div class="form-card">
           <div class="form-card-title" id="formTitle">新增按鈕</div>
           <input type="hidden" id="editRowIndex" value="" />
@@ -451,7 +1982,6 @@
           </div>
         </div>
 
-        <!-- 已建立按鈕列表 -->
         <div>
           <div class="form-card-title" style="margin-bottom: 10px;">現有按鈕列表</div>
           <div class="manage-list" id="manageList"></div>
@@ -460,7 +1990,7 @@
     </div>
   </div>
 
-  <!-- 點擊加密按鈕時的驗證視窗 -->
+  <!-- 點擊加密按鈕或管理按鈕時的驗證視窗 -->
   <div class="modal-overlay" id="pwdModalOverlay">
     <div class="pwd-modal">
       <h3 id="pwdModalTitle">請輸入密碼</h3>
@@ -470,45 +2000,2064 @@
       <div class="pwd-error" id="pwdErrorText">密碼錯誤，請重新輸入。</div>
       <div class="form-actions">
         <button type="button" class="btn-secondary" onclick="closePwdModal()">取消</button>
-        <button type="button" class="btn-primary" onclick="confirmPassword()">確認開啟</button>
+        <button type="button" class="btn-primary" onclick="confirmPassword()">確認</button>
       </div>
     </div>
   </div>
 
   <script>
-    // ★ 請將下方網址替換成你部署完成的 Google Apps Script 網頁應用程式網址
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbz1Fzr4x0RVUjSaGnySsxOCqkNQR4s1-kokibErIiHk3FSmMH5gb2fSikpeB1P7hHGq/exec';
+    /* ========== 一、設定常數 ==========
+       GAS_URL：Google Apps Script 網址（常用連結與課表的後台）
+       ADMIN_ACCESS_PASSWORD：管理按鈕密碼。注意：寫在前端程式碼中任何人都看得到，
+       只適合防學生誤觸，不能當作真正的安全防護。 */
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbyevTFTyoCSxvHbhcJp-HscCen6ovHG9lvIigzDhf8VqHaH_8CeSNxw_S7NbIihL-a1/exec';
+    const ADMIN_ACCESS_PASSWORD = '235711131719';
 
+    // localStorage 儲存鍵名（改版本號可讓舊資料失效）
+    const STORAGE_KEY_PERIODS = 'class_portal_periods_v1';
+    const STORAGE_KEY_TIMETABLE = 'class_portal_timetable_v1';
+    const STORAGE_KEY_DAILY_SLOTS = 'class_portal_daily_slots_v3';
+    const STORAGE_KEY_ROUTINES = 'class_portal_routines_v1';
+    const STORAGE_KEY_TEMPS = 'class_portal_temps_v1';
+    const STORAGE_KEY_DRAWN_27 = 'class_portal_drawn_27_v1';
+    const STORAGE_KEY_LOTTERY_HIST = 'class_portal_lottery_hist_v1';
+    const STORAGE_KEY_MULTI_TIMER = 'class_portal_multi_timer_v2';
+    const STORAGE_KEY_MULTI_PRESETS = 'class_portal_multi_presets_v1';
+
+    // 班級人數與每組預設人數（抬餐桶 4 人）
+    const TOTAL_STUDENTS = 27;
+    const DEFAULT_TEAM_SIZE = 4;
+
+    // 多階段顏色主題（淡底色 light、中色 mid、深色 dark、淺底文字 textLight）
+    const STEP_COLOR_PALETTES = {
+      blue: {
+        label: '海洋藍',
+        light: '#dbeafe',
+        mid: '#60a5fa',
+        dark: '#1d4ed8',
+        textLight: '#1e3a8a',
+        focusBg: '#eff6ff',
+        focusBorder: '#93c5fd'
+      },
+      emerald: {
+        label: '草木綠',
+        light: '#d1fae5',
+        mid: '#34d399',
+        dark: '#047857',
+        textLight: '#065f46',
+        focusBg: '#ecfdf5',
+        focusBorder: '#6ee7b7'
+      },
+      amber: {
+        label: '暖陽橘',
+        light: '#fef3c7',
+        mid: '#fbbf24',
+        dark: '#b45309',
+        textLight: '#92400e',
+        focusBg: '#fffbeb',
+        focusBorder: '#fcd34d'
+      },
+      violet: {
+        label: '葡萄紫',
+        light: '#ede9fe',
+        mid: '#a78bfa',
+        dark: '#6d28d9',
+        textLight: '#5b21b6',
+        focusBg: '#f5f3ff',
+        focusBorder: '#c4b5fd'
+      },
+      rose: {
+        label: '珊瑚紅',
+        light: '#ffe4e6',
+        mid: '#fb7185',
+        dark: '#be123c',
+        textLight: '#9f1239',
+        focusBg: '#fff1f2',
+        focusBorder: '#fda4af'
+      },
+      cyan: {
+        label: '湖水青',
+        light: '#cffafe',
+        mid: '#22d3ee',
+        dark: '#0e7490',
+        textLight: '#155e75',
+        focusBg: '#ecfeff',
+        focusBorder: '#67e8f9'
+      }
+    };
+
+    const PALETTE_KEYS = Object.keys(STEP_COLOR_PALETTES);
+
+    function getPaletteByKey(key, index = 0) {
+      if (key && STEP_COLOR_PALETTES[key]) return STEP_COLOR_PALETTES[key];
+      const fallbackKey = PALETTE_KEYS[index % PALETTE_KEYS.length];
+      return STEP_COLOR_PALETTES[fallbackKey];
+    }
+
+    function getPaletteKeyByIndex(index) {
+      return PALETTE_KEYS[index % PALETTE_KEYS.length];
+    }
+
+    // 預設節次時間（後台沒資料時使用）
+    const DEFAULT_PERIODS = [
+      { label: '第 1 節', start: '08:40', end: '09:20' },
+      { label: '第 2 節', start: '09:30', end: '10:10' },
+      { label: '第 3 節', start: '10:25', end: '11:05' },
+      { label: '第 4 節', start: '11:15', end: '11:55' },
+      { label: '第 5 節', start: '12:40', end: '13:20' },
+      { label: '第 6 節', start: '13:40', end: '14:20' },
+      { label: '第 7 節', start: '14:40', end: '15:20' },
+      { label: '第 8 節', start: '15:40', end: '16:20' }
+    ];
+
+    // 預設每日時段：午餐、倒廚餘、抬餐桶（抬餐桶會逐日自動後推座號）
+    const DEFAULT_DAILY_SLOTS = [
+      {
+        id: 101,
+        start: '11:55',
+        end: '12:18',
+        title: '安靜用餐',
+        sub: '午餐時間，請安靜享用午餐',
+        useSeats: false,
+        selectedSeats: [],
+        lockedSeats: [],
+        lastSelectedSeat: null,
+        autoAdvance: false,
+        advanceDays: [1, 2, 3, 4, 5],
+        lastAdvanceDateKey: ''
+      },
+      {
+        id: 102,
+        start: '12:18',
+        end: '12:20',
+        title: '倒廚餘',
+        sub: '請依序將廚餘與湯汁倒乾淨',
+        useSeats: false,
+        selectedSeats: [],
+        lockedSeats: [],
+        lastSelectedSeat: null,
+        autoAdvance: false,
+        advanceDays: [1, 2, 3, 4, 5],
+        lastAdvanceDateKey: ''
+      },
+      {
+        id: 103,
+        start: '12:20',
+        end: '12:35',
+        title: '抬餐桶',
+        sub: '請以上四位同學一起抬餐桶',
+        useSeats: true,
+        selectedSeats: [1, 2, 3, 4],
+        lockedSeats: [],
+        lastSelectedSeat: 4,
+        autoAdvance: true,
+        advanceDays: [1, 2, 3, 4, 5],
+        lastAdvanceDateKey: ''
+      }
+    ];
+
+    // 多功能階段計時器預設設定
+    const DEFAULT_MULTI_TIMER_CONFIG = {
+      topic: '',
+      steps: [
+        { name: '', minutes: 3, seconds: 0, colorKey: 'blue' },
+        { name: '', minutes: 3, seconds: 0, colorKey: 'emerald' },
+        { name: '', minutes: 3, seconds: 0, colorKey: 'amber' }
+      ]
+    };
+
+    const DAYS_ORDER = [1, 2, 3, 4, 5];
+    const DAY_LABELS = { 0: '星期日', 1: '星期一', 2: '星期二', 3: '星期三', 4: '星期四', 5: '星期五', 6: '星期六' };
+
+    /* ========== 二、執行期資料（啟動時由 localStorage 載入） ========== */
+    let periodsData = loadJson(STORAGE_KEY_PERIODS, DEFAULT_PERIODS);
+    let timetableData = loadJson(STORAGE_KEY_TIMETABLE, createEmptyTimetable());
+    let dailySlotsData = normalizeDailySlots(loadJson(STORAGE_KEY_DAILY_SLOTS, DEFAULT_DAILY_SLOTS));
+    let routinesData = loadJson(STORAGE_KEY_ROUTINES, []);
+    let tempsData = loadJson(STORAGE_KEY_TEMPS, []);
+
+    // 每日時段表單中「暫存的座號選取狀態」
+    let draftSeatsState = {
+      selectedSeats: [],
+      lockedSeats: [],
+      lastSelectedSeat: null
+    };
+
+    // 抽籤狀態：已抽中座號、紀錄、目前高亮座號、動畫進行中旗標
+    let drawnSeats = loadJson(STORAGE_KEY_DRAWN_27, []).filter((n) => Number.isInteger(n) && n >= 1 && n <= TOTAL_STUDENTS);
+    let lotteryHistory = loadJson(STORAGE_KEY_LOTTERY_HIST, []);
+    let currentHighlightSeats = [];
+    let isDrawingAnimation = false;
+
+    // 常用連結與密碼驗證狀態
     let buttonsData = [];
     let pendingTargetButton = null;
+    let isAdminAuthMode = false;
 
-    // 頁面載入時抓取後台資料
+    // 單一倒數計時器狀態
+    let countdownSecondsLeft = 10 * 60;
+    let countdownTimerId = null;
+
+    // 多功能階段計時器與已存模式庫狀態
+    let multiTimerConfig = normalizeMultiTimerConfig(loadJson(STORAGE_KEY_MULTI_TIMER, DEFAULT_MULTI_TIMER_CONFIG));
+    let savedMultiPresets = normalizePresets(loadJson(STORAGE_KEY_MULTI_PRESETS, []));
+    let draftMultiSteps = [];
+    let editingPresetId = null;
+    let multiElapsedMs = 0;
+    let multiTimerIntervalId = null;
+    let multiLastTickTimestamp = null;
+    let multiLastStepIndex = -1;
+
+    /* 頁面載入完成：初始化日期、啟動時鐘（每秒更新）、渲染計時器與抽籤並同步後台 */
     window.addEventListener('DOMContentLoaded', () => {
-      fetchButtons();
+      const today = new Date();
+      document.getElementById('tempDateInput').value = getDateKey(today);
+
+      syncDailyAutoAdvances(today);
+      updateClockAndPoster();
+      setInterval(updateClockAndPoster, 1000);
+      window.addEventListener('resize', fitPosterTextSize);
+
+      resetCountdownTimer();
+      renderQuickPresetDropdown();
+      renderMultiTimerView();
+      renderSeatGrid27();
+      renderLotteryHistory();
+      syncBackendAll();
     });
 
-    async function fetchButtons() {
-      const listEl = document.getElementById('buttonList');
-      listEl.innerHTML = '<div class="status-text">載入中...</div>';
+    /** 更新左側欄「課表來源」的同步狀態文字 */
+    function setScheduleSyncStatus(msg) {
+      const el = document.getElementById('scheduleSyncStatus');
+      if (el) el.textContent = msg;
+    }
 
+    /** 安全寫入 localStorage：失敗（容量滿／無痕模式）時只印警告，不讓程式中斷 */
+    function saveJson(key, value) {
       try {
-        const res = await fetch(GAS_URL);
-        const json = await res.json();
-        if (json.status === 'success') {
-          buttonsData = json.data;
-          renderRightButtons();
-          renderManageList();
-        } else {
-          listEl.innerHTML = '<div class="status-text">讀取失敗，請檢查後台設定。</div>';
-        }
+        localStorage.setItem(key, JSON.stringify(value));
       } catch (err) {
-        console.error(err);
-        listEl.innerHTML = '<div class="status-text">無法連線至試算表後台，請確認 GAS 網址。</div>';
+        console.warn('localStorage 寫入失敗：', key, err);
       }
     }
 
-    // 渲染右側 1/4 按鈕
-    function renderRightButtons() {
+    /** 逾時保護的 fetch：後台超過 15 秒沒回應就中止，避免畫面一直卡在「載入中」 */
+    async function fetchWithTimeout(url, options = {}, ms = 15000) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), ms);
+      try {
+        return await fetch(url, { ...options, signal: ctrl.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    /** 檢查是否為有效座號（1～班級人數的整數） */
+    function validSeat(n) {
+      return Number.isInteger(n) && n >= 1 && n <= TOTAL_STUDENTS;
+    }
+
+    /** 整理並補齊每日時段資料（去除重複、無效座號，補預設值），避免舊資料格式造成錯誤 */
+    function normalizeDailySlots(list) {
+      if (!Array.isArray(list)) return [...DEFAULT_DAILY_SLOTS];
+      return list.map((item) => {
+        const lockedSeats = Array.isArray(item.lockedSeats) ? [...new Set(item.lockedSeats.filter(validSeat))] : [];
+        let selectedSeats = Array.isArray(item.selectedSeats) ? [...new Set(item.selectedSeats.filter(validSeat))] : [];
+        lockedSeats.forEach((s) => {
+          if (!selectedSeats.includes(s)) selectedSeats.push(s);
+        });
+        const advanceDays = Array.isArray(item.advanceDays)
+          ? [...new Set(item.advanceDays.map(Number).filter((d) => d >= 0 && d <= 6))]
+          : [1, 2, 3, 4, 5];
+
+        return {
+          id: item.id || Date.now() + Math.random(),
+          start: item.start || '12:00',
+          end: item.end || '12:15',
+          title: item.title || '',
+          sub: item.sub || '',
+          useSeats: Boolean(item.useSeats),
+          selectedSeats,
+          lockedSeats,
+          lastSelectedSeat: validSeat(item.lastSelectedSeat) ? item.lastSelectedSeat : (selectedSeats[selectedSeats.length - 1] || null),
+          autoAdvance: Boolean(item.autoAdvance),
+          advanceDays,
+          lastAdvanceDateKey: typeof item.lastAdvanceDateKey === 'string' ? item.lastAdvanceDateKey : ''
+        };
+      });
+    }
+
+    /** 把日期轉成 YYYY-MM-DD 字串（用來比對「今天」） */
+    function getDateKey(d) {
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    /** 取得下一個座號；超過最後一號會回到 1 號（循環） */
+    function nextSeatNumber(seat) {
+      return seat >= TOTAL_STUDENTS ? 1 : seat + 1;
+    }
+
+    /** 計算後推後的座號：保留鎖定座號，其餘從最後座號往後補滿人數 */
+    function computeNextSeats(currentSelected, lockedSeats, anchorSeat, targetCount = DEFAULT_TEAM_SIZE) {
+      const desiredCount = Math.max(targetCount, currentSelected.length, lockedSeats.length, DEFAULT_TEAM_SIZE);
+      const result = [...lockedSeats];
+      let cursor = validSeat(anchorSeat) ? anchorSeat : (currentSelected[currentSelected.length - 1] || TOTAL_STUDENTS);
+      let guard = 0;
+
+      while (result.length < desiredCount && guard < TOTAL_STUDENTS * 2) {
+        cursor = nextSeatNumber(cursor);
+        if (!result.includes(cursor)) {
+          result.push(cursor);
+        }
+        guard++;
+      }
+
+      return { selectedSeats: result, lastSeat: cursor };
+    }
+
+    /** 每日自動後推：若今天是設定的星期且尚未推過，就把座號往後推一組並記錄日期 */
+    function syncDailyAutoAdvances(now) {
+      const todayKey = getDateKey(now);
+      const dayOfWeek = now.getDay();
+      let changed = false;
+
+      dailySlotsData = dailySlotsData.map((item) => {
+        if (!item.useSeats || !item.autoAdvance) return item;
+
+        const allowedDays = Array.isArray(item.advanceDays) && item.advanceDays.length > 0 ? item.advanceDays : [1, 2, 3, 4, 5];
+        if (!allowedDays.includes(dayOfWeek)) {
+          return item;
+        }
+
+        if (!item.lastAdvanceDateKey) {
+          changed = true;
+          return { ...item, lastAdvanceDateKey: todayKey };
+        }
+
+        if (item.lastAdvanceDateKey !== todayKey) {
+          const count = Math.max(item.selectedSeats.length, item.lockedSeats.length, DEFAULT_TEAM_SIZE);
+          const { selectedSeats, lastSeat } = computeNextSeats(
+            item.selectedSeats,
+            item.lockedSeats,
+            item.lastSelectedSeat,
+            count
+          );
+          changed = true;
+          return {
+            ...item,
+            selectedSeats,
+            lastSelectedSeat: lastSeat,
+            lastAdvanceDateKey: todayKey
+          };
+        }
+
+        return item;
+      });
+
+      if (changed) {
+        saveJson(STORAGE_KEY_DAILY_SLOTS, dailySlotsData);
+      }
+    }
+
+    /** 產生大字報標題，有座號時顯示「1、2、3、4抬餐桶」 */
+    function formatDailyHeadline(item) {
+      if (item.useSeats && Array.isArray(item.selectedSeats) && item.selectedSeats.length > 0) {
+        return `${item.selectedSeats.join('、')}${item.title}`;
+      }
+      return item.title;
+    }
+
+    /** 建立空白課表（週一至週五 × 每節） */
+    function createEmptyTimetable() {
+      const obj = {};
+      DAYS_ORDER.forEach((d) => {
+        obj[d] = DEFAULT_PERIODS.map(() => ({ subject: '', prep: '' }));
+      });
+      return obj;
+    }
+
+    /** 確保課表每天的節數都與節次設定一致（不足補空白） */
+    function ensureTimetableLength() {
+      DAYS_ORDER.forEach((d) => {
+        if (!Array.isArray(timetableData[d])) timetableData[d] = [];
+        while (timetableData[d].length < periodsData.length) {
+          timetableData[d].push({ subject: '', prep: '' });
+        }
+      });
+    }
+
+    /* 正規化後台傳來的「課表」分頁資料（支援 periods+timetable 或列陣列/物件陣列） */
+    /** 把後台各種時間格式（Date、字串）統一成 HH:MM */
+    function normalizeTimeHHMM(val, fallback) {
+      if (val === undefined || val === null || val === '') return fallback;
+      if (val instanceof Date && !Number.isNaN(val.getTime())) {
+        return `${String(val.getHours()).padStart(2, '0')}:${String(val.getMinutes()).padStart(2, '0')}`;
+      }
+      const str = String(val).trim();
+      const match = str.match(/(\d{1,2}):(\d{2})/);
+      if (match) {
+        return `${String(Number(match[1])).padStart(2, '0')}:${match[2]}`;
+      }
+      return fallback;
+    }
+
+    /** 解析後台回傳的課表（支援「periods+timetable」與「列陣列」兩種格式）並存入本機 */
+    function applyBackendScheduleResponse(json) {
+      if (!json || typeof json !== 'object') return false;
+
+      if (Array.isArray(json.periods) && json.periods.length > 0 && json.timetable) {
+        periodsData = json.periods.map((p, i) => ({
+          label: p.label || `第 ${i + 1} 節`,
+          start: normalizeTimeHHMM(p.start, DEFAULT_PERIODS[i]?.start || '08:40'),
+          end: normalizeTimeHHMM(p.end, DEFAULT_PERIODS[i]?.end || '09:20')
+        }));
+        const nextMap = createEmptyTimetable();
+        DAYS_ORDER.forEach((d) => {
+          const rows = Array.isArray(json.timetable[d])
+            ? json.timetable[d]
+            : (Array.isArray(json.timetable[String(d)]) ? json.timetable[String(d)] : []);
+          nextMap[d] = periodsData.map((_, idx) => {
+            const cell = rows[idx];
+            if (typeof cell === 'string') return { subject: cell.trim(), prep: '' };
+            return {
+              subject: (cell?.subject || '').toString().trim(),
+              prep: (cell?.prep || '').toString().trim()
+            };
+          });
+        });
+        timetableData = nextMap;
+        saveJson(STORAGE_KEY_PERIODS, periodsData);
+        saveJson(STORAGE_KEY_TIMETABLE, timetableData);
+        return true;
+      }
+
+      const rawRows = Array.isArray(json.timetableRows) && json.timetableRows.length > 0
+        ? json.timetableRows
+        : (Array.isArray(json.timetable) && json.timetable.length > 0
+            ? json.timetable
+            : (Array.isArray(json.schedule) && json.schedule.length > 0 ? json.schedule : null));
+
+      if (rawRows) {
+        const nextPeriods = [];
+        const nextMap = createEmptyTimetable();
+
+        rawRows.forEach((row, rIdx) => {
+          let periodNo, startVal, endVal, mon, tue, wed, thu, fri;
+
+          if (Array.isArray(row)) {
+            [periodNo, startVal, endVal, mon, tue, wed, thu, fri] = row;
+          } else if (typeof row === 'object' && row !== null) {
+            periodNo = row['課次'] ?? row.period;
+            startVal = row['上課時間'] ?? row.start;
+            endVal = row['下課時間'] ?? row.end;
+            mon = row['星期一'] ?? row.mon;
+            tue = row['星期二'] ?? row.tue;
+            wed = row['星期三'] ?? row.wed;
+            thu = row['星期四'] ?? row.thu;
+            fri = row['星期五'] ?? row.fri;
+          } else {
+            return;
+          }
+
+          const pStr = String(periodNo ?? '').trim();
+          if (rIdx === 0 && (pStr === '課次' || String(startVal ?? '').includes('上課'))) {
+            return;
+          }
+          if (!startVal && !endVal && !mon && !tue && !wed && !thu && !fri) {
+            return;
+          }
+
+          const idx = nextPeriods.length;
+          const labelText = /^\d+$/.test(pStr) ? `第 ${pStr} 節` : (pStr || `第 ${idx + 1} 節`);
+          nextPeriods.push({
+            label: labelText,
+            start: normalizeTimeHHMM(startVal, DEFAULT_PERIODS[idx]?.start || '08:40'),
+            end: normalizeTimeHHMM(endVal, DEFAULT_PERIODS[idx]?.end || '09:20')
+          });
+
+          const dayValues = { 1: mon, 2: tue, 3: wed, 4: thu, 5: fri };
+          DAYS_ORDER.forEach((d) => {
+            const existingPrep = timetableData[d]?.[idx]?.prep || '';
+            nextMap[d][idx] = {
+              subject: String(dayValues[d] ?? '').trim(),
+              prep: existingPrep
+            };
+          });
+        });
+
+        if (nextPeriods.length > 0) {
+          periodsData = nextPeriods;
+          DAYS_ORDER.forEach((d) => {
+            if (!Array.isArray(nextMap[d])) nextMap[d] = [];
+            while (nextMap[d].length < periodsData.length) {
+              nextMap[d].push({ subject: '', prep: '' });
+            }
+          });
+          timetableData = nextMap;
+          saveJson(STORAGE_KEY_PERIODS, periodsData);
+          saveJson(STORAGE_KEY_TIMETABLE, timetableData);
+          return true;
+        }
+      }
+
+      return false;
+    }
+
+    /** 清除本機課表快取，恢復預設後重新向後台讀取 */
+    function clearLocalTimetableAndSync() {
+      localStorage.removeItem(STORAGE_KEY_PERIODS);
+      localStorage.removeItem(STORAGE_KEY_TIMETABLE);
+      periodsData = [...DEFAULT_PERIODS];
+      timetableData = createEmptyTimetable();
+      syncBackendAll();
+    }
+
+    /** 切換右側分頁（時間／倒數計時器／多功能計時器／抽獎抽籤）並更新左側按鈕狀態 */
+    function switchTab(tabKey) {
+      const map = {
+        time: { btn: 'tabBtnTime', page: 'pageTime' },
+        timer: { btn: 'tabBtnTimer', page: 'pageTimer' },
+        multiTimer: { btn: 'tabBtnMultiTimer', page: 'pageMultiTimer' },
+        extra: { btn: 'tabBtnExtra', page: 'pageExtra' }
+      };
+
+      Object.values(map).forEach(({ btn, page }) => {
+        document.getElementById(btn).classList.remove('active');
+        document.getElementById(page).classList.remove('active');
+      });
+
+      if (map[tabKey]) {
+        document.getElementById(map[tabKey].btn).classList.add('active');
+        document.getElementById(map[tabKey].page).classList.add('active');
+      }
+
+      if (tabKey === 'time') {
+        requestAnimationFrame(fitPosterTextSize);
+      } else if (tabKey === 'multiTimer') {
+        renderQuickPresetDropdown();
+        renderMultiTimerView();
+      }
+    }
+
+    /* ================= 時間、自動縮放字級大字報 ================= */
+    /** 把 HH:MM 轉成「當天第幾分鐘」，方便比較時間先後 */
+    function timeToMinutes(hhmm) {
+      if (!hhmm || !hhmm.includes(':')) return -1;
+      const [h, m] = hhmm.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    /** 科目名稱加上「課」字；沒有科目時顯示「空堂 / 自由時間」 */
+    function formatSubjectCourse(subj) {
+      const s = (subj || '').trim();
+      if (!s) return '空堂 / 自由時間';
+      return s.endsWith('課') ? s : `${s}課`;
+    }
+
+    /** 依看板大小與文字長度自動縮放大字報字級，並在內容溢出時逐步縮小 */
+    function fitPosterTextSize() {
+      const boardEl = document.getElementById('posterBoard');
+      const mainEl = document.getElementById('posterMainText');
+      const subEl = document.getElementById('posterSubText');
+      if (!boardEl || !mainEl || !subEl) return;
+
+      const boardHeight = boardEl.clientHeight;
+      const boardWidth = boardEl.clientWidth;
+      if (!boardHeight || !boardWidth) return;
+
+      const mainLen = (mainEl.textContent || '').trim().length;
+      let mainSize = Math.min(138, Math.floor(boardHeight * 0.34));
+      if (mainLen > 6) mainSize = Math.min(mainSize, 96);
+      if (mainLen > 12) mainSize = Math.min(mainSize, 72);
+      if (mainLen > 20) mainSize = Math.min(mainSize, 52);
+      mainSize = Math.max(36, mainSize);
+      mainEl.style.fontSize = `${mainSize}px`;
+
+      const subLen = (subEl.textContent || '').trim().length;
+      let subSize = Math.min(36, Math.floor(boardHeight * 0.095));
+      if (subLen > 16) subSize = Math.min(subSize, 26);
+      if (subLen > 32) subSize = Math.min(subSize, 20);
+      subSize = Math.max(16, subSize);
+      subEl.style.fontSize = `${subSize}px`;
+
+      let loops = 0;
+      while (boardEl.scrollHeight > boardEl.clientHeight + 2 && mainSize > 32 && loops < 25) {
+        mainSize -= 4;
+        mainEl.style.fontSize = `${mainSize}px`;
+        loops++;
+      }
+    }
+
+    /** 每秒執行：更新日期、時間，並重新渲染大字報 */
+    function updateClockAndPoster() {
+      const now = new Date();
+      syncDailyAutoAdvances(now);
+
+      const month = now.getMonth() + 1;
+      const day = now.getDate();
+      const dayOfWeek = now.getDay();
+      const weekdayText = DAY_LABELS[dayOfWeek];
+
+      const hours24 = now.getHours();
+      const period = hours24 >= 12 ? '下午' : '上午';
+      const hours12 = String(hours24 % 12 || 12).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+
+      document.getElementById('dateWeekdayText').textContent = `${month}/${day} ${weekdayText}`;
+      document.getElementById('clockTimeText').textContent = `${period}${hours12}:${minutes}`;
+
+      renderPosterBoard(now);
+    }
+
+    /** 大字報核心邏輯。優先順序：每日彈性時段 → 假日 → 上課中 → 下課準備 → 早自習 → 放學；並顯示每週活動與臨時事項標籤 */
+    function renderPosterBoard(now) {
+      ensureTimetableLength();
+      const dayOfWeek = now.getDay();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+
+      const boardEl = document.getElementById('posterBoard');
+      const tagEl = document.getElementById('posterTimeTag');
+      const mainEl = document.getElementById('posterMainText');
+      const subEl = document.getElementById('posterSubText');
+      const extraStripEl = document.getElementById('posterExtraStrip');
+
+      boardEl.classList.remove('mode-class', 'mode-break', 'mode-daily');
+
+      const sortedDaily = [...dailySlotsData].sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+      let activeDaily = null;
+      for (const item of sortedDaily) {
+        const sMin = timeToMinutes(item.start);
+        const eMin = timeToMinutes(item.end);
+        if (sMin >= 0 && eMin > sMin && nowMins >= sMin && nowMins < eMin) {
+          activeDaily = item;
+          break;
+        }
+      }
+
+      if (activeDaily) {
+        boardEl.classList.add('mode-daily');
+        tagEl.textContent = `${activeDaily.start} - ${activeDaily.end}`;
+        mainEl.textContent = formatDailyHeadline(activeDaily);
+
+        if (activeDaily.useSeats && Array.isArray(activeDaily.lockedSeats) && activeDaily.lockedSeats.length > 0) {
+          const lockInfo = `鎖定號碼：${activeDaily.lockedSeats.map((n) => `${n}號`).join('、')}`;
+          subEl.textContent = activeDaily.sub ? `${activeDaily.sub.trim()}（${lockInfo}）` : lockInfo;
+        } else {
+          subEl.textContent = activeDaily.sub ? activeDaily.sub.trim() : '';
+        }
+        subEl.style.display = subEl.textContent ? 'block' : 'none';
+      } else if (!DAYS_ORDER.includes(dayOfWeek)) {
+        tagEl.textContent = '假日';
+        mainEl.textContent = '目前無排定課程';
+        subEl.textContent = '';
+        subEl.style.display = 'none';
+      } else {
+        const daySlots = timetableData[dayOfWeek] || [];
+        let activeIdx = -1;
+        let nextBreakIdx = -1;
+
+        for (let i = 0; i < periodsData.length; i++) {
+          const sMin = timeToMinutes(periodsData[i].start);
+          const eMin = timeToMinutes(periodsData[i].end);
+          if (sMin >= 0 && eMin >= 0 && nowMins >= sMin && nowMins < eMin) {
+            activeIdx = i;
+            break;
+          }
+          if (i < periodsData.length - 1) {
+            const nextSMin = timeToMinutes(periodsData[i + 1].start);
+            if (eMin >= 0 && nextSMin >= 0 && nowMins >= eMin && nowMins < nextSMin) {
+              nextBreakIdx = i + 1;
+              break;
+            }
+          }
+        }
+
+        if (activeIdx !== -1) {
+          const slot = daySlots[activeIdx] || { subject: '', prep: '' };
+          const hasSubj = Boolean((slot.subject || '').trim());
+          const courseName = formatSubjectCourse(slot.subject);
+          boardEl.classList.add('mode-class');
+          tagEl.textContent = `${periodsData[activeIdx].label}（${periodsData[activeIdx].start} - ${periodsData[activeIdx].end}）`;
+          mainEl.textContent = courseName;
+          subEl.textContent = hasSubj && slot.prep.trim() ? `本節用具：${slot.prep.trim()}` : '';
+          subEl.style.display = subEl.textContent ? 'block' : 'none';
+        } else if (nextBreakIdx !== -1) {
+          const nextSlot = daySlots[nextBreakIdx] || { subject: '', prep: '' };
+          const nextCourseName = nextSlot.subject.trim() ? formatSubjectCourse(nextSlot.subject) : '下一節課';
+          boardEl.classList.add('mode-break');
+          tagEl.textContent = `下課時間（${periodsData[nextBreakIdx].start} 上課）`;
+          mainEl.textContent = `準備${nextCourseName}用具`;
+          subEl.textContent = nextSlot.prep.trim() ? `請準備：${nextSlot.prep.trim()}` : '';
+          subEl.style.display = subEl.textContent ? 'block' : 'none';
+        } else {
+          const firstSlot = daySlots[0] || { subject: '', prep: '' };
+          const firstStartMin = timeToMinutes(periodsData[0]?.start);
+          if (firstStartMin > 0 && nowMins < firstStartMin && firstSlot.subject.trim()) {
+            const firstCourse = formatSubjectCourse(firstSlot.subject);
+            boardEl.classList.add('mode-break');
+            tagEl.textContent = `早自習（${periodsData[0].start} 第一節）`;
+            mainEl.textContent = `準備${firstCourse}用具`;
+            subEl.textContent = firstSlot.prep.trim() ? `請準備：${firstSlot.prep.trim()}` : '';
+            subEl.style.display = subEl.textContent ? 'block' : 'none';
+          } else {
+            tagEl.textContent = '非上課時段';
+            mainEl.textContent = '放學 / 自由時間';
+            subEl.textContent = '';
+            subEl.style.display = 'none';
+          }
+        }
+      }
+
+      const todayStr = getDateKey(now);
+
+      const todayRoutines = routinesData.filter((r) => Number(r.day) === dayOfWeek);
+      const todayTemps = tempsData.filter((t) => t.date === todayStr);
+
+      const pills = [
+        ...todayRoutines.map((r) => `<span class="extra-pill">📌 ${escapeHtml(r.start)}-${escapeHtml(r.end)} ${escapeHtml(r.title)}</span>`),
+        ...todayTemps.map((t) => `<span class="extra-pill temp">⚠️ ${escapeHtml(t.time || '')} ${escapeHtml(t.task)}</span>`)
+      ];
+      extraStripEl.innerHTML = pills.join('');
+
+      fitPosterTextSize();
+    }
+
+    /* ================= 時間表設定彈窗 ================= */
+    /** 開啟時間表設定彈窗並載入各分頁內容 */
+    function openScheduleModal() {
+      renderPeriodTimesEditor();
+      renderWeeklyTimetableEditor();
+      resetDailyForm();
+      renderDailyManageList();
+      renderRoutineManageList();
+      renderTempManageList();
+      switchScheduleTab('timetable');
+      document.getElementById('scheduleModalOverlay').classList.add('active');
+    }
+
+    /** 關閉時間表設定彈窗 */
+    function closeScheduleModal() {
+      document.getElementById('scheduleModalOverlay').classList.remove('active');
+    }
+
+    /** 切換時間表設定彈窗內的四個分頁 */
+    function switchScheduleTab(key) {
+      const tabs = ['timetable', 'daily', 'routine', 'temp'];
+      tabs.forEach((t) => {
+        document.getElementById('mTab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('active', t === key);
+        document.getElementById('sPanel' + t.charAt(0).toUpperCase() + t.slice(1)).style.display = t === key ? 'block' : 'none';
+      });
+    }
+
+    /** 渲染各節上下課時間的編輯欄位 */
+    function renderPeriodTimesEditor() {
+      const container = document.getElementById('periodTimesEditor');
+      container.innerHTML = periodsData
+        .map(
+          (p, idx) => `
+          <div class="manage-item">
+            <strong>${escapeHtml(p.label)}</strong>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <input type="time" id="pStart_${idx}" value="${escapeHtml(p.start)}" />
+              <span>～</span>
+              <input type="time" id="pEnd_${idx}" value="${escapeHtml(p.end)}" />
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    /** 渲染週一至週五課表編輯表格（科目＋用具） */
+    function renderWeeklyTimetableEditor() {
+      ensureTimetableLength();
+      const table = document.getElementById('weeklyTimetableEditor');
+      let html = '<thead><tr><th>節次</th><th>星期一</th><th>星期二</th><th>星期三</th><th>星期四</th><th>星期五</th></tr></thead><tbody>';
+
+      periodsData.forEach((p, pIdx) => {
+        html += `<tr><td><strong>${escapeHtml(p.label)}</strong><br/><span style="color:#64748b;font-size:11px;">${escapeHtml(p.start)}-${escapeHtml(p.end)}</span></td>`;
+        DAYS_ORDER.forEach((d) => {
+          const cell = timetableData[d][pIdx] || { subject: '', prep: '' };
+          html += `
+            <td>
+              <div class="slot-cell-inputs">
+                <input type="text" id="subj_${d}_${pIdx}" value="${escapeAttr(cell.subject)}" placeholder="科目（如：數學）" />
+                <input type="text" id="prep_${d}_${pIdx}" value="${escapeAttr(cell.prep)}" placeholder="用具細項（選填）" />
+              </div>
+            </td>
+          `;
+        });
+        html += '</tr>';
+      });
+
+      html += '</tbody>';
+      table.innerHTML = html;
+    }
+
+    /** 讀取表單內容，儲存課表與節次時間到本機 */
+    function saveTimetableData() {
+      periodsData = periodsData.map((p, idx) => ({
+        label: p.label,
+        start: document.getElementById(`pStart_${idx}`).value || p.start,
+        end: document.getElementById(`pEnd_${idx}`).value || p.end
+      }));
+
+      DAYS_ORDER.forEach((d) => {
+        timetableData[d] = periodsData.map((_, pIdx) => ({
+          subject: document.getElementById(`subj_${d}_${pIdx}`).value.trim(),
+          prep: document.getElementById(`prep_${d}_${pIdx}`).value.trim()
+        }));
+      });
+
+      saveJson(STORAGE_KEY_PERIODS, periodsData);
+      saveJson(STORAGE_KEY_TIMETABLE, timetableData);
+      renderWeeklyTimetableEditor();
+      updateClockAndPoster();
+      alert('本機課表與上下課時間已儲存！');
+    }
+
+    /* 每日彈性時間表單與號碼/自動後推/星期控制 */
+    /** 依資料勾選「自動後推」的星期核取方塊 */
+    function setAdvanceDaysCheckboxes(daysArr) {
+      const set = new Set(Array.isArray(daysArr) ? daysArr.map(Number) : [1, 2, 3, 4, 5]);
+      document.querySelectorAll('.adv-day-cb').forEach((cb) => {
+        cb.checked = set.has(Number(cb.value));
+      });
+    }
+
+    /** 取得目前勾選的自動後推星期 */
+    function getSelectedAdvanceDays() {
+      const arr = [];
+      document.querySelectorAll('.adv-day-cb').forEach((cb) => {
+        if (cb.checked) arr.push(Number(cb.value));
+      });
+      return arr;
+    }
+
+    /** 切換「搭配座號」：顯示或隱藏座號選擇面板 */
+    function handleDailyUseSeatsChange() {
+      const checked = document.getElementById('dailyUseSeatsCheckbox').checked;
+      document.getElementById('dailySeatSubpanel').style.display = checked ? 'flex' : 'none';
+      if (checked && draftSeatsState.selectedSeats.length === 0) {
+        draftSeatsState.selectedSeats = [1, 2, 3, 4];
+        draftSeatsState.lastSelectedSeat = 4;
+      }
+      renderDraftSeatPicker();
+    }
+
+    /** 切換「自動後推」：顯示或隱藏星期選擇列 */
+    function handleDailyAutoAdvanceChange() {
+      const checked = document.getElementById('dailyAutoAdvanceCheckbox').checked;
+      document.getElementById('dailyWeekdayRow').style.display = checked ? 'flex' : 'none';
+    }
+
+    /** 點擊座號：切換選取；取消選取時同步解除鎖定 */
+    function handleDraftSeatClick(seat) {
+      const idx = draftSeatsState.selectedSeats.indexOf(seat);
+      if (idx !== -1) {
+        if (draftSeatsState.lockedSeats.includes(seat)) {
+          draftSeatsState.lockedSeats = draftSeatsState.lockedSeats.filter((s) => s !== seat);
+        }
+        draftSeatsState.selectedSeats.splice(idx, 1);
+      } else {
+        draftSeatsState.selectedSeats.push(seat);
+        draftSeatsState.lastSelectedSeat = seat;
+      }
+      renderDraftSeatPicker();
+    }
+
+    /** 鎖定／解鎖指定座號（鎖定的號碼不會被自動後推輪替） */
+    function toggleLockDraftSeat(seat, event) {
+      if (event) event.stopPropagation();
+      const isLocked = draftSeatsState.lockedSeats.includes(seat);
+      if (isLocked) {
+        draftSeatsState.lockedSeats = draftSeatsState.lockedSeats.filter((s) => s !== seat);
+      } else {
+        draftSeatsState.lockedSeats.push(seat);
+        if (!draftSeatsState.selectedSeats.includes(seat)) {
+          draftSeatsState.selectedSeats.push(seat);
+        }
+        draftSeatsState.lastSelectedSeat = seat;
+      }
+      renderDraftSeatPicker();
+    }
+
+    /** 鎖定／解鎖最後點選的座號 */
+    function toggleLockDraftLastSeat() {
+      const target = draftSeatsState.lastSelectedSeat || draftSeatsState.selectedSeats[draftSeatsState.selectedSeats.length - 1];
+      if (!target) {
+        alert('請先點擊一個號碼。');
+        return;
+      }
+      toggleLockDraftSeat(target);
+    }
+
+    /** 全部解鎖 */
+    function unlockAllDraftSeats() {
+      draftSeatsState.lockedSeats = [];
+      renderDraftSeatPicker();
+    }
+
+    /** 依最後一個座號往後推，補滿預設人數 */
+    function extendDraftSeatsFromLast() {
+      const anchor = draftSeatsState.lastSelectedSeat || draftSeatsState.selectedSeats[draftSeatsState.selectedSeats.length - 1] || 1;
+      const locked = [...draftSeatsState.lockedSeats];
+      const base = [...new Set([...locked, ...draftSeatsState.selectedSeats])].filter((s) => {
+        if (s === anchor || locked.includes(s)) return true;
+        const posS = draftSeatsState.selectedSeats.indexOf(s);
+        const posA = draftSeatsState.selectedSeats.indexOf(anchor);
+        return posA === -1 || posS < posA;
+      });
+
+      let cursor = anchor;
+      let guard = 0;
+      while (base.length < DEFAULT_TEAM_SIZE && guard < TOTAL_STUDENTS * 2) {
+        cursor = nextSeatNumber(cursor);
+        if (!base.includes(cursor)) {
+          base.push(cursor);
+        }
+        guard++;
+      }
+
+      draftSeatsState.selectedSeats = base;
+      draftSeatsState.lastSelectedSeat = anchor;
+      renderDraftSeatPicker();
+    }
+
+    /** 渲染 1～27 號座號選擇按鈕與已選摘要 */
+    function renderDraftSeatPicker() {
+      const pickerEl = document.getElementById('draftSeatPicker');
+      const summaryEl = document.getElementById('dailySeatSummaryText');
+      if (!pickerEl || !summaryEl) return;
+
+      pickerEl.innerHTML = '';
+      for (let seat = 1; seat <= TOTAL_STUDENTS; seat++) {
+        const isSelected = draftSeatsState.selectedSeats.includes(seat);
+        const isLocked = draftSeatsState.lockedSeats.includes(seat);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'meal-seat-btn';
+        if (isSelected) btn.classList.add('selected');
+        if (isLocked) btn.classList.add('locked');
+
+        btn.innerHTML = `
+          <span>${seat}號</span>
+          <span class="meal-seat-lock-tag" title="點擊切換鎖定">${isLocked ? '🔒' : '🔓'}</span>
+        `;
+        btn.onclick = () => handleDraftSeatClick(seat);
+        btn.querySelector('.meal-seat-lock-tag').onclick = (e) => toggleLockDraftSeat(seat, e);
+        pickerEl.appendChild(btn);
+      }
+
+      const selText = draftSeatsState.selectedSeats.length > 0
+        ? draftSeatsState.selectedSeats.map((n) => `${n}號`).join('、')
+        : '尚未選取';
+      const lockText = draftSeatsState.lockedSeats.length > 0
+        ? `（鎖定：${draftSeatsState.lockedSeats.map((n) => `${n}號`).join('、')}）`
+        : '';
+      const lastText = draftSeatsState.lastSelectedSeat ? `｜最後點選：${draftSeatsState.lastSelectedSeat}號` : '';
+      summaryEl.textContent = `已選號碼：${selText} ${lockText}${lastText}`;
+    }
+
+    /** 重設每日時段表單為預設狀態 */
+    function resetDailyForm() {
+      document.getElementById('dailyFormTitle').textContent = '新增 / 調整每日重複時段（大字報顯示）';
+      document.getElementById('editDailyId').value = '';
+      document.getElementById('dailyStartInput').value = '12:20';
+      document.getElementById('dailyEndInput').value = '12:35';
+      document.getElementById('dailyMainMsgInput').value = '';
+      document.getElementById('dailySubMsgInput').value = '';
+
+      document.getElementById('dailyUseSeatsCheckbox').checked = false;
+      document.getElementById('dailySeatSubpanel').style.display = 'none';
+      draftSeatsState = { selectedSeats: [], lockedSeats: [], lastSelectedSeat: null };
+
+      document.getElementById('dailyAutoAdvanceCheckbox').checked = false;
+      document.getElementById('dailyWeekdayRow').style.display = 'none';
+      setAdvanceDaysCheckboxes([1, 2, 3, 4, 5]);
+
+      document.getElementById('cancelDailyEditBtn').style.display = 'none';
+      renderDraftSeatPicker();
+    }
+
+    /** 載入既有的每日時段到表單進行編輯 */
+    function startEditDailyItem(item) {
+      document.getElementById('dailyFormTitle').textContent = `編輯每日時段：${formatDailyHeadline(item)}`;
+      document.getElementById('editDailyId').value = item.id;
+      document.getElementById('dailyStartInput').value = item.start || '12:00';
+      document.getElementById('dailyEndInput').value = item.end || '12:15';
+      document.getElementById('dailyMainMsgInput').value = item.title || '';
+      document.getElementById('dailySubMsgInput').value = item.sub || '';
+
+      const useSeats = Boolean(item.useSeats);
+      document.getElementById('dailyUseSeatsCheckbox').checked = useSeats;
+      document.getElementById('dailySeatSubpanel').style.display = useSeats ? 'flex' : 'none';
+      draftSeatsState = {
+        selectedSeats: Array.isArray(item.selectedSeats) ? [...item.selectedSeats] : [],
+        lockedSeats: Array.isArray(item.lockedSeats) ? [...item.lockedSeats] : [],
+        lastSelectedSeat: validSeat(item.lastSelectedSeat) ? item.lastSelectedSeat : null
+      };
+      renderDraftSeatPicker();
+
+      const autoAdv = Boolean(item.autoAdvance);
+      document.getElementById('dailyAutoAdvanceCheckbox').checked = autoAdv;
+      document.getElementById('dailyWeekdayRow').style.display = autoAdv ? 'flex' : 'none';
+      setAdvanceDaysCheckboxes(item.advanceDays || [1, 2, 3, 4, 5]);
+
+      document.getElementById('cancelDailyEditBtn').style.display = 'inline-block';
+    }
+
+    /** 驗證並儲存（新增或更新）每日時段 */
+    function saveDailyItem() {
+      const editId = document.getElementById('editDailyId').value;
+      const start = document.getElementById('dailyStartInput').value;
+      const end = document.getElementById('dailyEndInput').value;
+      const title = document.getElementById('dailyMainMsgInput').value.trim();
+      const sub = document.getElementById('dailySubMsgInput').value.trim();
+      const useSeats = document.getElementById('dailyUseSeatsCheckbox').checked;
+      const autoAdvance = document.getElementById('dailyAutoAdvanceCheckbox').checked;
+      const advanceDays = getSelectedAdvanceDays();
+
+      if (!start || !end || !title) {
+        alert('請填寫開始時間、結束時間與大字報顯示文字。');
+        return;
+      }
+
+      if (timeToMinutes(end) <= timeToMinutes(start)) {
+        alert('結束時間必須晚於開始時間。');
+        return;
+      }
+
+      if (autoAdvance && advanceDays.length === 0) {
+        alert('已勾選自動後推，請至少勾選一週中的一天。');
+        return;
+      }
+
+      const cleanLocked = useSeats ? [...new Set(draftSeatsState.lockedSeats.filter(validSeat))] : [];
+      const cleanSelected = useSeats ? [...new Set(draftSeatsState.selectedSeats.filter(validSeat))] : [];
+      cleanLocked.forEach((s) => {
+        if (!cleanSelected.includes(s)) cleanSelected.push(s);
+      });
+
+      const todayKey = getDateKey(new Date());
+      const nextPayload = {
+        start,
+        end,
+        title,
+        sub,
+        useSeats,
+        selectedSeats: cleanSelected,
+        lockedSeats: cleanLocked,
+        lastSelectedSeat: useSeats
+          ? (validSeat(draftSeatsState.lastSelectedSeat) ? draftSeatsState.lastSelectedSeat : (cleanSelected[cleanSelected.length - 1] || null))
+          : null,
+        autoAdvance,
+        advanceDays: autoAdvance ? advanceDays : [1, 2, 3, 4, 5],
+        lastAdvanceDateKey: todayKey
+      };
+
+      if (editId) {
+        dailySlotsData = dailySlotsData.map((item) =>
+          String(item.id) === String(editId) ? { ...item, ...nextPayload } : item
+        );
+      } else {
+        dailySlotsData.push({ id: Date.now(), ...nextPayload });
+      }
+
+      saveJson(STORAGE_KEY_DAILY_SLOTS, dailySlotsData);
+      resetDailyForm();
+      renderDailyManageList();
+      updateClockAndPoster();
+    }
+
+    /** 刪除每日時段 */
+    function deleteDailyItem(id) {
+      dailySlotsData = dailySlotsData.filter((item) => String(item.id) !== String(id));
+      saveJson(STORAGE_KEY_DAILY_SLOTS, dailySlotsData);
+      if (document.getElementById('editDailyId').value === String(id)) {
+        resetDailyForm();
+      }
+      renderDailyManageList();
+      updateClockAndPoster();
+    }
+
+    /** 渲染每日時段清單（依開始時間排序，附編輯、刪除按鈕） */
+    function renderDailyManageList() {
+      const el = document.getElementById('dailyManageList');
+      if (dailySlotsData.length === 0) {
+        el.innerHTML = '<div class="status-text">尚未設定每日重複時段</div>';
+        return;
+      }
+
+      const sorted = [...dailySlotsData].sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+      el.innerHTML = '';
+      sorted.forEach((item) => {
+        const div = document.createElement('div');
+        div.className = 'manage-item';
+        const tags = [];
+        if (item.useSeats) {
+          tags.push('有號碼');
+          if (item.lockedSeats && item.lockedSeats.length > 0) {
+            tags.push(`鎖定 ${item.lockedSeats.join(',')}號`);
+          }
+        }
+        if (item.autoAdvance) {
+          const dayNames = (item.advanceDays || []).map((d) => DAY_LABELS[d].replace('星期', '')).join('、');
+          tags.push(`自動推(${dayNames})`);
+        }
+        const metaText = [item.sub, tags.join('・')].filter(Boolean).join(' ｜ ');
+
+        div.innerHTML = `
+          <div class="manage-item-info">
+            <div class="manage-item-title">${escapeHtml(item.start)} ～ ${escapeHtml(item.end)} ｜ ${escapeHtml(formatDailyHeadline(item))}</div>
+            <div class="manage-item-url">${metaText ? escapeHtml(metaText) : '無補充說明'}</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-edit">編輯</button>
+            <button class="btn-delete">刪除</button>
+          </div>
+        `;
+        div.querySelector('.btn-edit').onclick = () => startEditDailyItem(item);
+        div.querySelector('.btn-delete').onclick = () => deleteDailyItem(item.id);
+        el.appendChild(div);
+      });
+    }
+
+    /* 每週常態性活動 */
+    /** 新增每週固定活動 */
+    function addRoutineItem() {
+      const day = Number(document.getElementById('routineDaySelect').value);
+      const start = document.getElementById('routineStartInput').value;
+      const end = document.getElementById('routineEndInput').value;
+      const title = document.getElementById('routineTitleInput').value.trim();
+
+      if (!title) {
+        alert('請輸入活動內容。');
+        return;
+      }
+
+      routinesData.push({ id: Date.now(), day, start, end, title });
+      saveJson(STORAGE_KEY_ROUTINES, routinesData);
+      document.getElementById('routineTitleInput').value = '';
+      renderRoutineManageList();
+      updateClockAndPoster();
+    }
+
+    /** 刪除每週固定活動 */
+    function deleteRoutineItem(id) {
+      routinesData = routinesData.filter((r) => r.id !== id);
+      saveJson(STORAGE_KEY_ROUTINES, routinesData);
+      renderRoutineManageList();
+      updateClockAndPoster();
+    }
+
+    /** 渲染每週固定活動清單 */
+    function renderRoutineManageList() {
+      const el = document.getElementById('routineManageList');
+      if (routinesData.length === 0) {
+        el.innerHTML = '<div class="status-text">尚未新增每週活動</div>';
+        return;
+      }
+      el.innerHTML = routinesData
+        .map(
+          (r) => `
+          <div class="manage-item">
+            <div class="manage-item-info">
+              <div class="manage-item-title">${DAY_LABELS[r.day]}（${escapeHtml(r.start)} - ${escapeHtml(r.end)}）</div>
+              <div class="manage-item-url">${escapeHtml(r.title)}</div>
+            </div>
+            <button class="btn-delete" onclick="deleteRoutineItem(${r.id})">刪除</button>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    /* 臨時事項 */
+    /** 新增單日臨時事項 */
+    function addTempItem() {
+      const date = document.getElementById('tempDateInput').value;
+      const time = document.getElementById('tempTimeInput').value;
+      const task = document.getElementById('tempTaskInput').value.trim();
+
+      if (!date || !task) {
+        alert('請選擇日期並填寫要做什麼事情。');
+        return;
+      }
+
+      tempsData.push({ id: Date.now(), date, time, task });
+      saveJson(STORAGE_KEY_TEMPS, tempsData);
+      document.getElementById('tempTaskInput').value = '';
+      renderTempManageList();
+      updateClockAndPoster();
+    }
+
+    /** 刪除單日臨時事項 */
+    function deleteTempItem(id) {
+      tempsData = tempsData.filter((t) => t.id !== id);
+      saveJson(STORAGE_KEY_TEMPS, tempsData);
+      renderTempManageList();
+      updateClockAndPoster();
+    }
+
+    /** 渲染單日臨時事項清單 */
+    function renderTempManageList() {
+      const el = document.getElementById('tempManageList');
+      if (tempsData.length === 0) {
+        el.innerHTML = '<div class="status-text">尚未新增臨時事項</div>';
+        return;
+      }
+      el.innerHTML = tempsData
+        .map(
+          (t) => `
+          <div class="manage-item">
+            <div class="manage-item-info">
+              <div class="manage-item-title">${escapeHtml(t.date)} ${escapeHtml(t.time || '')}</div>
+              <div class="manage-item-url">${escapeHtml(t.task)}</div>
+            </div>
+            <button class="btn-delete" onclick="deleteTempItem(${t.id})">刪除</button>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    /* ================= 放大版倒數計時器 ================= */
+    /** 同步計時器標題到畫面 */
+    function updateTimerTitle() {
+      const val = document.getElementById('timerTitleInput').value.trim();
+      document.getElementById('timerTitleDisplay').textContent = val || '倒數計時';
+    }
+
+    /** 顯示剩餘時間（MM:SS），最後 60 秒變紅色警示 */
+    function renderCountdownTimer() {
+      const mins = Math.floor(countdownSecondsLeft / 60);
+      const secs = countdownSecondsLeft % 60;
+      const displayEl = document.getElementById('timerCountdownDisplay');
+      displayEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      if (countdownSecondsLeft > 0 && countdownSecondsLeft <= 60) {
+        displayEl.classList.add('warning');
+      } else {
+        displayEl.classList.remove('warning');
+      }
+    }
+
+    /** 開始倒數（以結束時間戳計算，不受瀏覽器節流影響） */
+    function startCountdownTimer() {
+      if (countdownTimerId || countdownSecondsLeft <= 0) return;
+      const endTime = Date.now() + countdownSecondsLeft * 1000;
+      countdownTimerId = setInterval(() => {
+        countdownSecondsLeft = Math.max(0, Math.round((endTime - Date.now()) / 1000));
+        renderCountdownTimer();
+        if (countdownSecondsLeft <= 0) {
+          clearInterval(countdownTimerId);
+          countdownTimerId = null;
+          alert('倒數時間到！');
+        }
+      }, 250);
+    }
+
+    /** 暫停倒數 */
+    function pauseCountdownTimer() {
+      if (countdownTimerId) {
+        clearInterval(countdownTimerId);
+        countdownTimerId = null;
+      }
+    }
+
+    /** 依輸入的分鐘與秒數重設計時器（總時間為 0 時預設 60 秒） */
+    function resetCountdownTimer() {
+      pauseCountdownTimer();
+      const minsInput = parseInt(document.getElementById('timerMinutesInput').value, 10);
+      const secsInput = parseInt(document.getElementById('timerSecondsInput').value, 10);
+      const safeMins = Number.isFinite(minsInput) && minsInput >= 0 ? minsInput : 10;
+      const safeSecs = Number.isFinite(secsInput) && secsInput >= 0 ? Math.min(secsInput, 59) : 0;
+      const total = safeMins * 60 + safeSecs;
+      countdownSecondsLeft = total > 0 ? total : 60;
+      renderCountdownTimer();
+    }
+
+    /* ================= 多功能階段計時器（含顏色漸深填滿與已存模式庫） ================= */
+    /** 正規化多功能計時器設定，確保至少有一個有效步驟、時間與顏色 */
+    function normalizeMultiTimerConfig(raw) {
+      const topic = raw && typeof raw.topic === 'string' ? raw.topic.trim() : '';
+      const rawSteps = raw && Array.isArray(raw.steps) && raw.steps.length > 0
+        ? raw.steps
+        : DEFAULT_MULTI_TIMER_CONFIG.steps;
+
+      const steps = rawSteps.map((st, idx) => {
+        const mins = Math.max(0, Math.min(180, parseInt(st.minutes, 10) || 0));
+        const secs = Math.max(0, Math.min(59, parseInt(st.seconds, 10) || 0));
+        const safeMins = mins === 0 && secs === 0 ? 1 : mins;
+        const colorKey = (st.colorKey && STEP_COLOR_PALETTES[st.colorKey])
+          ? st.colorKey
+          : getPaletteKeyByIndex(idx);
+
+        return {
+          name: typeof st.name === 'string' ? st.name.trim() : '',
+          minutes: safeMins,
+          seconds: secs,
+          durationSec: safeMins * 60 + secs,
+          colorKey,
+          fallbackLabel: `步驟 ${idx + 1}`
+        };
+      });
+
+      return { topic, steps };
+    }
+
+    /** 正規化已儲存的計時模式清單 */
+    function normalizePresets(list) {
+      if (!Array.isArray(list)) return [];
+      return list
+        .filter((p) => p && typeof p === 'object')
+        .map((p, idx) => {
+          const normalized = normalizeMultiTimerConfig(p);
+          const presetName = (typeof p.presetName === 'string' && p.presetName.trim())
+            || normalized.topic
+            || `模式 ${idx + 1}`;
+          return {
+            id: p.id || `preset_${Date.now()}_${idx}`,
+            presetName,
+            topic: normalized.topic,
+            steps: normalized.steps.map((s) => ({
+              name: s.name,
+              minutes: s.minutes,
+              seconds: s.seconds,
+              colorKey: s.colorKey
+            }))
+          };
+        });
+    }
+
+    /** 渲染主畫面右上角的快速切換模式選單 */
+    function renderQuickPresetDropdown() {
+      const sel = document.getElementById('quickPresetSelect');
+      if (!sel) return;
+      const currentVal = sel.value;
+      sel.innerHTML = '<option value="">選擇已存模式...</option>';
+      savedMultiPresets.forEach((p) => {
+        const totalSec = p.steps.reduce((acc, s) => acc + s.minutes * 60 + s.seconds, 0);
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = `${p.presetName}（${p.steps.length}段・${formatDurationLabel(totalSec)}）`;
+        sel.appendChild(opt);
+      });
+      if (savedMultiPresets.some((p) => p.id === currentVal)) {
+        sel.value = currentVal;
+      }
+    }
+
+    /** 在主畫面快速套用已儲存的計時模式 */
+    function applyQuickPreset(presetId) {
+      if (!presetId) return;
+      const found = savedMultiPresets.find((p) => p.id === presetId);
+      if (!found) return;
+
+      multiTimerConfig = normalizeMultiTimerConfig({
+        topic: found.topic || found.presetName,
+        steps: found.steps
+      });
+      saveJson(STORAGE_KEY_MULTI_TIMER, multiTimerConfig);
+      resetMultiTimer();
+    }
+
+    /** 將秒數格式化為中文時長描述 */
+    function formatDurationLabel(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      if (m > 0 && s > 0) return `${m}分${s}秒`;
+      if (m > 0) return `${m}分鐘`;
+      return `${s}秒`;
+    }
+
+    /** 將剩餘秒數格式化為 MM:SS */
+    function formatMMSS(totalSec) {
+      const clamped = Math.max(0, Math.ceil(totalSec));
+      const m = Math.floor(clamped / 60);
+      const s = clamped % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    /** 步驟切換或全數完成時播放提示音效 */
+    function playStepChime(isFinal = false) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = isFinal ? [523.25, 659.25, 783.99] : [587.33, 880];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.14, ctx.currentTime + i * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.14 + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.14);
+          osc.stop(ctx.currentTime + i * 0.14 + 0.36);
+        });
+      } catch {
+        // 忽略無音訊裝置或靜音限制
+      }
+    }
+
+    /** 渲染多功能計時器：任務標題、總剩餘時間、由左至右分段時間線（各階段獨立顏色由淡變深）與目前階段 */
+    function renderMultiTimerView() {
+      const steps = multiTimerConfig.steps;
+      const totalSec = steps.reduce((acc, st) => acc + st.durationSec, 0);
+      const elapsedSec = Math.min(totalSec, multiElapsedMs / 1000);
+      const remainTotalSec = Math.max(0, totalSec - elapsedSec);
+
+      const topicText = multiTimerConfig.topic || '未命名任務';
+      document.getElementById('multiTopicTitleDisplay').textContent = `任務：${topicText}`;
+      document.getElementById('multiTotalRemainingDisplay').textContent = formatMMSS(remainTotalSec);
+      document.getElementById('multiTotalSubDisplay').textContent = `共 ${steps.length} 個階段 ｜ 總時長 ${formatDurationLabel(totalSec)}`;
+
+      const trackEl = document.getElementById('multiTimelineTrack');
+      const axisEl = document.getElementById('multiTimelineAxis');
+      trackEl.innerHTML = '';
+      axisEl.innerHTML = '';
+
+      let accStartSec = 0;
+      let activeIndex = -1;
+      let activeStepRemainSec = 0;
+
+      steps.forEach((st, idx) => {
+        const segStart = accStartSec;
+        const segEnd = accStartSec + st.durationSec;
+        accStartSec = segEnd;
+
+        const palette = getPaletteByKey(st.colorKey, idx);
+        const ratioPercent = totalSec > 0 ? (st.durationSec / totalSec) * 100 : (100 / steps.length);
+        let fillPercent = 0;
+        let stateClass = '';
+
+        if (elapsedSec >= segEnd && totalSec > 0) {
+          fillPercent = 100;
+          stateClass = 'completed';
+        } else if (elapsedSec >= segStart) {
+          fillPercent = st.durationSec > 0 ? ((elapsedSec - segStart) / st.durationSec) * 100 : 100;
+          stateClass = 'active';
+          if (activeIndex === -1) {
+            activeIndex = idx;
+            activeStepRemainSec = Math.max(0, segEnd - elapsedSec);
+          }
+        }
+
+        if (fillPercent >= 50) {
+          stateClass += ' half-filled';
+        }
+
+        const displayName = st.name || st.fallbackLabel;
+        const segDiv = document.createElement('div');
+        segDiv.className = `timeline-segment ${stateClass}`.trim();
+        segDiv.style.width = `${ratioPercent}%`;
+        segDiv.style.setProperty('--seg-light', palette.light);
+        segDiv.style.setProperty('--seg-mid', palette.mid);
+        segDiv.style.setProperty('--seg-dark', palette.dark);
+        segDiv.style.setProperty('--seg-text-light', palette.textLight);
+
+        segDiv.innerHTML = `
+          <div class="timeline-segment-fill" style="width:${fillPercent.toFixed(2)}%"></div>
+          <span class="timeline-segment-label">${escapeHtml(displayName)}</span>
+          <span class="timeline-segment-pct">${Math.round(fillPercent)}%</span>
+        `;
+        trackEl.appendChild(segDiv);
+
+        const axisDiv = document.createElement('div');
+        axisDiv.className = 'timeline-axis-item';
+        axisDiv.style.width = `${ratioPercent}%`;
+        axisDiv.style.setProperty('--seg-dark', palette.dark);
+        axisDiv.innerHTML = `
+          <span class="axis-color-dot"></span>
+          <span>${escapeHtml(displayName)}（${formatDurationLabel(st.durationSec)}）</span>
+        `;
+        axisEl.appendChild(axisDiv);
+      });
+
+      const stepCard = document.getElementById('multiCurrentStepCard');
+      const badgeEl = document.getElementById('multiCurrentStepBadge');
+      const nameEl = document.getElementById('multiCurrentStepName');
+      const remainEl = document.getElementById('multiCurrentStepRemain');
+
+      if (elapsedSec >= totalSec && totalSec > 0) {
+        stepCard.classList.add('finished');
+        stepCard.style.removeProperty('--focus-light');
+        stepCard.style.removeProperty('--focus-border');
+        badgeEl.style.removeProperty('--focus-dark');
+        badgeEl.style.removeProperty('--focus-border');
+        badgeEl.textContent = '已完成';
+        nameEl.textContent = '🎉 任務時間結束';
+        remainEl.textContent = '所有階段皆已完成';
+      } else {
+        const idx = activeIndex === -1 ? 0 : activeIndex;
+        const currentStep = steps[idx];
+        const currentPalette = getPaletteByKey(currentStep.colorKey, idx);
+        const currentLabel = currentStep.name || currentStep.fallbackLabel;
+        const nextStep = steps[idx + 1];
+        const nextHint = nextStep ? ` ｜ 下一階段：${nextStep.name || nextStep.fallbackLabel}` : ' ｜ 最後一階段';
+
+        if (multiLastStepIndex !== -1 && idx !== multiLastStepIndex && multiTimerIntervalId) {
+          playStepChime(false);
+        }
+        multiLastStepIndex = idx;
+
+        stepCard.classList.remove('finished');
+        stepCard.style.setProperty('--focus-light', currentPalette.focusBg);
+        stepCard.style.setProperty('--focus-border', currentPalette.focusBorder);
+        badgeEl.style.setProperty('--focus-dark', currentPalette.dark);
+        badgeEl.style.setProperty('--focus-border', currentPalette.focusBorder);
+
+        badgeEl.textContent = `目前階段 ${idx + 1} / ${steps.length}（${currentPalette.label}）`;
+        nameEl.textContent = currentLabel;
+        remainEl.textContent = `本階段剩餘：${formatMMSS(activeStepRemainSec)}${nextHint}`;
+      }
+    }
+
+    /** 開始多功能階段計時器 */
+    function startMultiTimer() {
+      if (multiTimerIntervalId) return;
+      const totalMs = multiTimerConfig.steps.reduce((acc, st) => acc + st.durationSec, 0) * 1000;
+      if (totalMs <= 0) return;
+
+      if (multiElapsedMs >= totalMs) {
+        multiElapsedMs = 0;
+        multiLastStepIndex = -1;
+      }
+
+      multiLastTickTimestamp = performance.now();
+      multiTimerIntervalId = setInterval(() => {
+        const nowTs = performance.now();
+        multiElapsedMs += nowTs - multiLastTickTimestamp;
+        multiLastTickTimestamp = nowTs;
+
+        if (multiElapsedMs >= totalMs) {
+          multiElapsedMs = totalMs;
+          pauseMultiTimer();
+          renderMultiTimerView();
+          playStepChime(true);
+          return;
+        }
+        renderMultiTimerView();
+      }, 100);
+    }
+
+    /** 暫停多功能階段計時器 */
+    function pauseMultiTimer() {
+      if (multiTimerIntervalId) {
+        clearInterval(multiTimerIntervalId);
+        multiTimerIntervalId = null;
+      }
+      multiLastTickTimestamp = null;
+    }
+
+    /** 重來多功能階段計時器（歸零並重繪） */
+    function resetMultiTimer() {
+      pauseMultiTimer();
+      multiElapsedMs = 0;
+      multiLastStepIndex = -1;
+      renderMultiTimerView();
+    }
+
+    /** 開啟多功能計時器設定小視窗 */
+    function openMultiTimerModal() {
+      pauseMultiTimer();
+      editingPresetId = null;
+      document.getElementById('multiTopicInput').value = multiTimerConfig.topic || '';
+      document.getElementById('multiPresetNameInput').value = '';
+      document.getElementById('saveAsPresetBtn').textContent = '💾 儲存此模式';
+      draftMultiSteps = multiTimerConfig.steps.map((st, idx) => ({
+        name: st.name || '',
+        minutes: st.minutes,
+        seconds: st.seconds,
+        colorKey: st.colorKey || getPaletteKeyByIndex(idx)
+      }));
+      renderSavedPresetsList();
+      renderDraftMultiSteps();
+      document.getElementById('multiTimerModalOverlay').classList.add('active');
+    }
+
+    /** 關閉多功能計時器設定小視窗 */
+    function closeMultiTimerModal() {
+      editingPresetId = null;
+      document.getElementById('multiTimerModalOverlay').classList.remove('active');
+    }
+
+    /** 將小視窗中目前輸入的步驟名稱、時間與顏色同步回暫存陣列 */
+    function syncDraftMultiStepsFromDom() {
+      const rows = document.querySelectorAll('#multiStepEditorList .task-step-row');
+      rows.forEach((row, idx) => {
+        if (!draftMultiSteps[idx]) return;
+        draftMultiSteps[idx].name = row.querySelector('.step-name-input').value.trim();
+        draftMultiSteps[idx].minutes = Math.max(0, Math.min(180, parseInt(row.querySelector('.step-min-input').value, 10) || 0));
+        draftMultiSteps[idx].seconds = Math.max(0, Math.min(59, parseInt(row.querySelector('.step-sec-input').value, 10) || 0));
+        const colorSel = row.querySelector('.step-color-select');
+        if (colorSel) {
+          draftMultiSteps[idx].colorKey = colorSel.value;
+        }
+      });
+    }
+
+    /** 新增一個空白任務步驟（自動分配不同色系） */
+    function addDraftMultiStep() {
+      syncDraftMultiStepsFromDom();
+      const nextColorKey = getPaletteKeyByIndex(draftMultiSteps.length);
+      draftMultiSteps.push({ name: '', minutes: 3, seconds: 0, colorKey: nextColorKey });
+      renderDraftMultiSteps();
+    }
+
+    /** 刪除指定任務步驟（至少保留 1 步） */
+    function removeDraftMultiStep(idx) {
+      syncDraftMultiStepsFromDom();
+      if (draftMultiSteps.length <= 1) {
+        alert('至少需要保留 1 個任務步驟。');
+        return;
+      }
+      draftMultiSteps.splice(idx, 1);
+      renderDraftMultiSteps();
+    }
+
+    /** 更新步驟列旁邊的色票圓點預覽 */
+    function updateStepColorPreview(rowEl, colorKey) {
+      const dot = rowEl.querySelector('.step-color-preview');
+      if (!dot) return;
+      const palette = getPaletteByKey(colorKey);
+      dot.style.background = `linear-gradient(135deg, ${palette.light} 0%, ${palette.dark} 100%)`;
+    }
+
+    /** 渲染小視窗中的任務步驟編輯列 */
+    function renderDraftMultiSteps() {
+      const listEl = document.getElementById('multiStepEditorList');
+      listEl.innerHTML = '';
+      draftMultiSteps.forEach((st, idx) => {
+        const currentColorKey = (st.colorKey && STEP_COLOR_PALETTES[st.colorKey])
+          ? st.colorKey
+          : getPaletteKeyByIndex(idx);
+        const palette = getPaletteByKey(currentColorKey, idx);
+
+        const colorOptionsHtml = PALETTE_KEYS.map((k) => {
+          const pal = STEP_COLOR_PALETTES[k];
+          const selectedAttr = k === currentColorKey ? 'selected' : '';
+          return `<option value="${k}" ${selectedAttr}>${pal.label}</option>`;
+        }).join('');
+
+        const row = document.createElement('div');
+        row.className = 'task-step-row';
+        row.innerHTML = `
+          <div class="task-step-index">#${idx + 1}</div>
+          <input type="text" class="step-name-input" value="${escapeAttr(st.name)}" placeholder="步驟 ${idx + 1} 名稱" />
+          <div class="task-step-time-cell">
+            <input type="number" class="step-min-input" value="${st.minutes}" min="0" max="180" />
+            <span>分</span>
+          </div>
+          <div class="task-step-time-cell">
+            <input type="number" class="step-sec-input" value="${st.seconds}" min="0" max="59" />
+            <span>秒</span>
+          </div>
+          <div class="step-color-picker-wrap">
+            <span class="step-color-preview" style="background: linear-gradient(135deg, ${palette.light} 0%, ${palette.dark} 100%);"></span>
+            <select class="step-color-select" title="選擇此階段填滿色系">${colorOptionsHtml}</select>
+          </div>
+          <button type="button" class="btn-delete" onclick="removeDraftMultiStep(${idx})">刪除</button>
+        `;
+
+        const colorSelectEl = row.querySelector('.step-color-select');
+        colorSelectEl.onchange = () => {
+          st.colorKey = colorSelectEl.value;
+          updateStepColorPreview(row, colorSelectEl.value);
+        };
+
+        listEl.appendChild(row);
+      });
+    }
+
+    /** 驗證草稿步驟時間是否皆大於 0 秒 */
+    function validateDraftSteps() {
+      for (let i = 0; i < draftMultiSteps.length; i++) {
+        const total = draftMultiSteps[i].minutes * 60 + draftMultiSteps[i].seconds;
+        if (total <= 0) {
+          alert(`第 ${i + 1} 個步驟的時間必須大於 0 秒。`);
+          return false;
+        }
+      }
+      return true;
+    }
+
+    /** 儲存目前設定為「已存模式」（支援新增或更新正在編輯的模式） */
+    function saveCurrentDraftAsPreset() {
+      syncDraftMultiStepsFromDom();
+      if (!validateDraftSteps()) return;
+
+      const topic = document.getElementById('multiTopicInput').value.trim();
+      const rawPresetName = document.getElementById('multiPresetNameInput').value.trim();
+      const finalPresetName = rawPresetName || topic || `未命名模式 ${savedMultiPresets.length + 1}`;
+
+      const cleanSteps = draftMultiSteps.map((st, idx) => ({
+        name: st.name,
+        minutes: st.minutes,
+        seconds: st.seconds,
+        colorKey: st.colorKey || getPaletteKeyByIndex(idx)
+      }));
+
+      if (editingPresetId) {
+        savedMultiPresets = savedMultiPresets.map((p) =>
+          p.id === editingPresetId
+            ? { ...p, presetName: finalPresetName, topic: topic || finalPresetName, steps: cleanSteps }
+            : p
+        );
+        editingPresetId = null;
+        document.getElementById('saveAsPresetBtn').textContent = '💾 儲存此模式';
+      } else {
+        savedMultiPresets.unshift({
+          id: `preset_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          presetName: finalPresetName,
+          topic: topic || finalPresetName,
+          steps: cleanSteps
+        });
+      }
+
+      saveJson(STORAGE_KEY_MULTI_PRESETS, savedMultiPresets);
+      renderSavedPresetsList();
+      renderQuickPresetDropdown();
+      alert(`已儲存模式「${finalPresetName}」！`);
+    }
+
+    /** 將已存模式載入到設定表單中編輯 */
+    function editSavedPreset(presetId) {
+      const target = savedMultiPresets.find((p) => p.id === presetId);
+      if (!target) return;
+
+      editingPresetId = target.id;
+      document.getElementById('multiTopicInput').value = target.topic || target.presetName;
+      document.getElementById('multiPresetNameInput').value = target.presetName;
+      document.getElementById('saveAsPresetBtn').textContent = '💾 更新此模式';
+      draftMultiSteps = target.steps.map((st, idx) => ({
+        name: st.name || '',
+        minutes: st.minutes,
+        seconds: st.seconds,
+        colorKey: st.colorKey || getPaletteKeyByIndex(idx)
+      }));
+
+      renderSavedPresetsList();
+      renderDraftMultiSteps();
+    }
+
+    /** 直接套用並開始使用已存模式，關閉設定視窗 */
+    function loadAndApplySavedPreset(presetId) {
+      const target = savedMultiPresets.find((p) => p.id === presetId);
+      if (!target) return;
+
+      multiTimerConfig = normalizeMultiTimerConfig({
+        topic: target.topic || target.presetName,
+        steps: target.steps
+      });
+      saveJson(STORAGE_KEY_MULTI_TIMER, multiTimerConfig);
+      document.getElementById('quickPresetSelect').value = target.id;
+      closeMultiTimerModal();
+      resetMultiTimer();
+    }
+
+    /** 刪除已存模式 */
+    function deleteSavedPreset(presetId) {
+      const target = savedMultiPresets.find((p) => p.id === presetId);
+      if (!target) return;
+      if (!confirm(`確定要刪除已儲存的模式「${target.presetName}」嗎？`)) return;
+
+      savedMultiPresets = savedMultiPresets.filter((p) => p.id !== presetId);
+      if (editingPresetId === presetId) {
+        editingPresetId = null;
+        document.getElementById('saveAsPresetBtn').textContent = '💾 儲存此模式';
+      }
+      saveJson(STORAGE_KEY_MULTI_PRESETS, savedMultiPresets);
+      renderSavedPresetsList();
+      renderQuickPresetDropdown();
+    }
+
+    /** 渲染小視窗中的已存模式清單 */
+    function renderSavedPresetsList() {
+      const listEl = document.getElementById('savedPresetsList');
+      const hintEl = document.getElementById('presetCountHint');
+      if (hintEl) {
+        hintEl.textContent = `共 ${savedMultiPresets.length} 套模式`;
+      }
+
+      if (!savedMultiPresets.length) {
+        listEl.innerHTML = '<div class="status-text" style="margin:6px 0;">尚未儲存任何模式，設定好步驟後可按下方「💾 儲存此模式」。</div>';
+        return;
+      }
+
+      listEl.innerHTML = '';
+      savedMultiPresets.forEach((p) => {
+        const totalSec = p.steps.reduce((acc, s) => acc + s.minutes * 60 + s.seconds, 0);
+        const stepSummary = p.steps
+          .map((s, i) => `${s.name || `步驟${i + 1}`}(${formatDurationLabel(s.minutes * 60 + s.seconds)})`)
+          .join(' → ');
+
+        const dotsHtml = p.steps
+          .map((s, i) => {
+            const pal = getPaletteByKey(s.colorKey, i);
+            return `<span class="preset-swatch-dot" style="background:${pal.dark};" title="${pal.label}"></span>`;
+          })
+          .join('');
+
+        const card = document.createElement('div');
+        card.className = 'preset-item-card' + (p.id === editingPresetId ? ' editing' : '');
+        card.innerHTML = `
+          <div class="manage-item-info">
+            <div class="manage-item-title">
+              ${escapeHtml(p.presetName)}
+              <span style="color:#64748b; font-weight:600; font-size:12px;">（總計 ${formatDurationLabel(totalSec)}）</span>
+              <span class="preset-color-swatches">${dotsHtml}</span>
+            </div>
+            <div class="manage-item-url">${escapeHtml(stepSummary)}</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn-primary" style="padding:6px 10px; font-size:12px;">直接套用</button>
+            <button type="button" class="btn-edit">編輯</button>
+            <button type="button" class="btn-delete">刪除</button>
+          </div>
+        `;
+
+        const btns = card.querySelectorAll('button');
+        btns[0].onclick = () => loadAndApplySavedPreset(p.id);
+        btns[1].onclick = () => editSavedPreset(p.id);
+        btns[2].onclick = () => deleteSavedPreset(p.id);
+
+        listEl.appendChild(card);
+      });
+    }
+
+    /** 儲存並套用多功能計時器設定至 localStorage 與主畫面 */
+    function saveMultiTimerConfig() {
+      syncDraftMultiStepsFromDom();
+      if (!validateDraftSteps()) return;
+
+      const topic = document.getElementById('multiTopicInput').value.trim();
+
+      multiTimerConfig = normalizeMultiTimerConfig({
+        topic,
+        steps: draftMultiSteps
+      });
+      saveJson(STORAGE_KEY_MULTI_TIMER, multiTimerConfig);
+      closeMultiTimerModal();
+      resetMultiTimer();
+    }
+
+    /* ================= 27 位學生抽籤抽獎系統 ================= */
+    /** 取得可抽座號；「不重複」模式會排除已抽中者 */
+    function getAvailableSeats(noRepeat) {
+      const all = Array.from({ length: TOTAL_STUDENTS }, (_, i) => i + 1);
+      if (!noRepeat) return all;
+      return all.filter((seat) => !drawnSeats.includes(seat));
+    }
+
+    /** 渲染座號狀態格（已抽中劃線、本次中籤高亮）並更新剩餘人數 */
+    function renderSeatGrid27() {
+      const noRepeat = document.getElementById('noRepeatCheckbox').checked;
+      const available = getAvailableSeats(true);
+      document.getElementById('lotteryPoolInfo').textContent = `剩餘未抽中：${available.length} / ${TOTAL_STUDENTS} 人`;
+
+      const gridEl = document.getElementById('seatGrid27');
+      gridEl.innerHTML = '';
+
+      for (let seat = 1; seat <= TOTAL_STUDENTS; seat++) {
+        const tile = document.createElement('div');
+        tile.className = 'seat-tile';
+        if (noRepeat && drawnSeats.includes(seat)) {
+          tile.classList.add('drawn');
+        }
+        if (currentHighlightSeats.includes(seat)) {
+          tile.classList.add('current-win');
+        }
+        tile.textContent = `${seat}號`;
+        gridEl.appendChild(tile);
+      }
+    }
+
+    /** 洗牌法（Fisher-Yates）隨機抽出不重複的座號 */
+    function pickRandomDistinct(pool, count) {
+      const copy = [...pool];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy.slice(0, count).sort((a, b) => a - b);
+    }
+
+    /** 執行抽獎：檢查人數 → 抽出結果 → 可選跳動動畫 → 記錄結果與歷史 */
+    function runLotteryDraw() {
+      if (isDrawingAnimation) return;
+
+      const count = parseInt(document.getElementById('drawCountSelect').value, 10) || 1;
+      const noRepeat = document.getElementById('noRepeatCheckbox').checked;
+      const useAnim = document.getElementById('animateDrawCheckbox').checked;
+      const pool = getAvailableSeats(noRepeat);
+
+      if (pool.length === 0) {
+        alert('27 位學生皆已抽中！請先按「重設 27 人名單」。');
+        return;
+      }
+
+      if (noRepeat && pool.length < count) {
+        alert(`目前只剩 ${pool.length} 位尚未抽中的學生，請調整抽出人數或重設名單。`);
+        return;
+      }
+
+      const finalWinners = pickRandomDistinct(pool, count);
+      const btn = document.getElementById('startLotteryBtn');
+      const stageLabel = document.getElementById('lotteryStageLabel');
+      const winnersDisplay = document.getElementById('lotteryWinnersDisplay');
+
+      const finalizeDraw = () => {
+        currentHighlightSeats = finalWinners;
+        if (noRepeat) {
+          finalWinners.forEach((s) => {
+            if (!drawnSeats.includes(s)) drawnSeats.push(s);
+          });
+          saveJson(STORAGE_KEY_DRAWN_27, drawnSeats);
+        }
+
+        stageLabel.textContent = `本次中籤座號（共 ${finalWinners.length} 位）`;
+        winnersDisplay.innerHTML = finalWinners
+          .map((s) => `<div class="winner-chip">${s} 號</div>`)
+          .join('');
+
+        const now = new Date();
+        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+        lotteryHistory.unshift({
+          id: Date.now(),
+          time: timeStr,
+          winners: finalWinners,
+          mode: noRepeat ? '不重複' : '可重複'
+        });
+        saveJson(STORAGE_KEY_LOTTERY_HIST, lotteryHistory);
+
+        renderSeatGrid27();
+        renderLotteryHistory();
+      };
+
+      if (!useAnim) {
+        finalizeDraw();
+        return;
+      }
+
+      isDrawingAnimation = true;
+      btn.disabled = true;
+      stageLabel.textContent = '抽籤中...';
+
+      let ticks = 0;
+      const maxTicks = 12;
+      const animTimer = setInterval(() => {
+        ticks++;
+        const preview = pickRandomDistinct(pool, Math.min(count, pool.length));
+        winnersDisplay.innerHTML = preview
+          .map((s) => `<div class="winner-chip rolling">${s} 號</div>`)
+          .join('');
+
+        if (ticks >= maxTicks) {
+          clearInterval(animTimer);
+          isDrawingAnimation = false;
+          btn.disabled = false;
+          finalizeDraw();
+        }
+      }, 70);
+    }
+
+    /** 重設抽籤名單（清除已抽中紀錄） */
+    function resetLotteryPool() {
+      if (isDrawingAnimation) return;
+      drawnSeats = [];
+      currentHighlightSeats = [];
+      saveJson(STORAGE_KEY_DRAWN_27, drawnSeats);
+      document.getElementById('lotteryStageLabel').textContent = '已重設為 1～27 號全數可抽';
+      document.getElementById('lotteryWinnersDisplay').innerHTML = '<span class="status-text" style="margin:0; font-size:15px;">尚未開始抽獎</span>';
+      renderSeatGrid27();
+    }
+
+    /** 渲染抽籤歷史紀錄 */
+    function renderLotteryHistory() {
+      const listEl = document.getElementById('lotteryHistoryList');
+      if (lotteryHistory.length === 0) {
+        listEl.innerHTML = '<div class="status-text">目前尚無抽籤紀錄</div>';
+        return;
+      }
+      listEl.innerHTML = lotteryHistory
+        .map(
+          (item, idx) => `
+          <div class="history-item">
+            <div>
+              <span style="color:#64748b;">#${lotteryHistory.length - idx} (${escapeHtml(item.time)}・${escapeHtml(item.mode)})</span><br/>
+              <strong>${item.winners.map((n) => `${n}號`).join('、')}</strong>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    /** 清除抽籤歷史紀錄 */
+    function clearLotteryHistory() {
+      lotteryHistory = [];
+      saveJson(STORAGE_KEY_LOTTERY_HIST, lotteryHistory);
+      renderLotteryHistory();
+    }
+
+    /* ================= 常用連結與 Google 試算表後台同步 ================= */
+    /** 從 Google 試算表後台同步「常用連結」與「課表」，失敗時沿用本機資料 */
+    async function syncBackendAll() {
+      const listEl = document.getElementById('buttonList');
+      listEl.innerHTML = '<div class="status-text">載入中...</div>';
+      setScheduleSyncStatus('課表來源：同步後台中...');
+
+      try {
+        const res = await fetchWithTimeout(GAS_URL, { cache: 'no-store' });
+        const text = await res.text();
+        const json = JSON.parse(text);
+        if (json.status === 'success') {
+          buttonsData = Array.isArray(json.data) ? json.data : [];
+          renderLeftButtons();
+          renderManageList();
+
+          if (applyBackendScheduleResponse(json)) {
+            if (document.getElementById('scheduleModalOverlay').classList.contains('active')) {
+              renderPeriodTimesEditor();
+              renderWeeklyTimetableEditor();
+            }
+            updateClockAndPoster();
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            setScheduleSyncStatus(`課表來源：後台「課表」分頁（${hh}:${mm} 已同步，共 ${periodsData.length} 節）`);
+          } else {
+            setScheduleSyncStatus('課表來源：未收到後台課表欄位，請確認 GAS 已更新並部署新版本');
+          }
+        } else {
+          listEl.innerHTML = `<div class="status-text">讀取失敗：${escapeHtml(json.message || '請檢查後台設定')}</div>`;
+          setScheduleSyncStatus('課表來源：後台回傳錯誤');
+        }
+      } catch (err) {
+        console.error('syncBackendAll error:', err);
+        listEl.innerHTML = '<div class="status-text">無法連線至試算表後台，請確認 GAS 網址與部署權限。</div>';
+        setScheduleSyncStatus('課表來源：連線失敗，使用本機資料');
+      }
+    }
+
+    /** 渲染左側常用連結按鈕（需密碼者顯示鎖頭） */
+    function renderLeftButtons() {
       const listEl = document.getElementById('buttonList');
       if (buttonsData.length === 0) {
         listEl.innerHTML = '<div class="status-text">目前尚無按鈕，請點左上角「管理按鈕」新增。</div>';
@@ -528,13 +4077,14 @@
       });
     }
 
-    // 處理點擊右側按鈕
+    /** 點擊連結：無密碼直接開啟，有密碼先彈出驗證視窗 */
     function handleNavButtonClick(btn) {
       if (!btn.url) {
         alert('此按鈕尚未設定網址。');
         return;
       }
       if (btn.requirePwd) {
+        isAdminAuthMode = false;
         pendingTargetButton = btn;
         document.getElementById('pwdModalTitle').textContent = `開啟「${btn.name}」需要密碼`;
         document.getElementById('verifyPwdInput').value = '';
@@ -546,9 +4096,21 @@
       }
     }
 
+    /** 驗證密碼：管理模式 → 開啟管理視窗；連結模式 → 開啟該連結 */
     function confirmPassword() {
-      if (!pendingTargetButton) return;
       const inputVal = document.getElementById('verifyPwdInput').value;
+
+      if (isAdminAuthMode) {
+        if (inputVal === ADMIN_ACCESS_PASSWORD) {
+          closePwdModal();
+          actuallyOpenAdminModal();
+        } else {
+          document.getElementById('pwdErrorText').style.display = 'block';
+        }
+        return;
+      }
+
+      if (!pendingTargetButton) return;
       if (inputVal === pendingTargetButton.password) {
         const url = pendingTargetButton.url;
         closePwdModal();
@@ -558,27 +4120,43 @@
       }
     }
 
+    /** 關閉密碼視窗並清除暫存狀態 */
     function closePwdModal() {
+      isAdminAuthMode = false;
       pendingTargetButton = null;
       document.getElementById('pwdModalOverlay').classList.remove('active');
     }
 
+    /** 在新分頁開啟連結（自動補上 https://，並加 noopener 防安全風險） */
     function openTargetUrl(url) {
       const formattedUrl = /^https?:\/\//i.test(url) ? url : 'https://' + url;
       window.open(formattedUrl, '_blank', 'noopener,noreferrer');
     }
 
-    // 管理系統視窗控制
+    /** 點「管理按鈕」：先彈出密碼驗證視窗 */
     function openAdminModal() {
+      isAdminAuthMode = true;
+      pendingTargetButton = null;
+      document.getElementById('pwdModalTitle').textContent = '請輸入管理按鈕密碼';
+      document.getElementById('verifyPwdInput').value = '';
+      document.getElementById('pwdErrorText').style.display = 'none';
+      document.getElementById('pwdModalOverlay').classList.add('active');
+      setTimeout(() => document.getElementById('verifyPwdInput').focus(), 50);
+    }
+
+    /** 驗證通過後，真正開啟按鈕管理視窗 */
+    function actuallyOpenAdminModal() {
       resetForm();
       renderManageList();
       document.getElementById('adminModalOverlay').classList.add('active');
     }
 
+    /** 關閉按鈕管理視窗 */
     function closeAdminModal() {
       document.getElementById('adminModalOverlay').classList.remove('active');
     }
 
+    /** 依「是否要密碼」啟用或停用密碼欄位 */
     function togglePasswordInput() {
       const requirePwd = document.getElementById('requirePwdSelect').value === 'yes';
       const pwdInput = document.getElementById('btnPwdInput');
@@ -588,6 +4166,7 @@
       }
     }
 
+    /** 重設按鈕管理表單為「新增」狀態 */
     function resetForm() {
       document.getElementById('formTitle').textContent = '新增按鈕';
       document.getElementById('editRowIndex').value = '';
@@ -599,6 +4178,7 @@
       document.getElementById('cancelEditBtn').style.display = 'none';
     }
 
+    /** 載入既有按鈕到表單進行編輯 */
     function startEditButton(btn) {
       document.getElementById('formTitle').textContent = `編輯按鈕：${btn.name}`;
       document.getElementById('editRowIndex').value = btn.rowIndex;
@@ -610,6 +4190,7 @@
       document.getElementById('cancelEditBtn').style.display = 'inline-block';
     }
 
+    /** 新增或更新按鈕，並傳送到 Google 試算表後台 */
     async function saveButton() {
       const rowIndex = document.getElementById('editRowIndex').value;
       const name = document.getElementById('btnNameInput').value.trim();
@@ -640,34 +4221,36 @@
       };
 
       try {
-        const res = await fetch(GAS_URL, {
+        const res = await fetchWithTimeout(GAS_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
-        const json = await res.json();
+        const text = await res.text();
+        const json = JSON.parse(text);
         if (json.status === 'success') {
           resetForm();
-          await fetchButtons();
+          await syncBackendAll();
         } else {
           alert('儲存失敗：' + (json.message || '未知錯誤'));
         }
       } catch (err) {
-        console.error(err);
-        alert('傳送資料至試算表時發生錯誤。');
+        console.error('saveButton error:', err);
+        alert('傳送資料至試算表時發生錯誤：' + err.message);
       } finally {
         saveBtn.disabled = false;
         saveBtn.textContent = '儲存並傳回後台';
       }
     }
 
+    /** 刪除按鈕，並同步刪除試算表中對應的列 */
     async function deleteButton(btn) {
       if (!confirm(`確定要刪除「${btn.name}」嗎？此動作會同步刪除試算表中的該列資料。`)) {
         return;
       }
 
       try {
-        const res = await fetch(GAS_URL, {
+        const res = await fetchWithTimeout(GAS_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
@@ -675,21 +4258,23 @@
             rowIndex: btn.rowIndex
           })
         });
-        const json = await res.json();
+        const text = await res.text();
+        const json = JSON.parse(text);
         if (json.status === 'success') {
           if (document.getElementById('editRowIndex').value == btn.rowIndex) {
             resetForm();
           }
-          await fetchButtons();
+          await syncBackendAll();
         } else {
           alert('刪除失敗：' + (json.message || '未知錯誤'));
         }
       } catch (err) {
-        console.error(err);
-        alert('刪除時發生連線錯誤。');
+        console.error('deleteButton error:', err);
+        alert('刪除時發生連線錯誤：' + err.message);
       }
     }
 
+    /** 渲染按鈕管理清單 */
     function renderManageList() {
       const manageListEl = document.getElementById('manageList');
       if (buttonsData.length === 0) {
@@ -720,6 +4305,7 @@
       });
     }
 
+    /** 跳脫 HTML 特殊字元，避免 XSS（使用者輸入內容插入畫面前必用） */
     function escapeHtml(str) {
       return String(str)
         .replace(/&/g, '&amp;')
@@ -727,6 +4313,20 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
     }
+
+    /** 跳脫屬性值（比 escapeHtml 多處理單引號） */
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, '&#39;');
+    }
+
+    /* 按 Esc 鍵依序關閉最上層的彈窗 */
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (document.getElementById('pwdModalOverlay').classList.contains('active')) closePwdModal();
+      else if (document.getElementById('multiTimerModalOverlay').classList.contains('active')) closeMultiTimerModal();
+      else if (document.getElementById('scheduleModalOverlay').classList.contains('active')) closeScheduleModal();
+      else if (document.getElementById('adminModalOverlay').classList.contains('active')) closeAdminModal();
+    });
   </script>
 </body>
 </html>
